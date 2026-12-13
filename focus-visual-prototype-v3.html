@@ -1,0 +1,997 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0F1214">
+<meta name="description" content="FOCUS v3 — интерактивный визуальный прототип личной offline-first системы">
+<title>FOCUS · Visual Prototype v3</title>
+<script>
+(() => {
+  let preference = 'auto';
+  try {
+    const saved = localStorage.getItem('focus-theme');
+    if (['dark', 'light', 'auto'].includes(saved)) preference = saved;
+  } catch (_) {}
+  const media = window.matchMedia('(prefers-color-scheme: dark)');
+  const resolved = preference === 'auto' ? (media.matches ? 'dark' : 'light') : preference;
+  document.documentElement.dataset.themePreference = preference;
+  document.documentElement.dataset.theme = resolved;
+  try {
+    const accent = localStorage.getItem('focus-accent');
+    if (accent) document.documentElement.style.setProperty('--accent', accent);
+    const days = JSON.parse(localStorage.getItem('focus-days') || 'null');
+    if (Array.isArray(days) && days.length === 7) days.forEach((value, i) => document.documentElement.style.setProperty(`--day-${i + 1}`, value));
+  } catch (_) {}
+})();
+</script>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #0F1214;
+  --card: #1A1E21;
+  --card-2: #23282B;
+  --text: #F5F7F8;
+  --muted: #9AA3A8;
+  --muted-on-neutral: #9AA3A8;
+  --line: rgba(255,255,255,.08);
+  --accent: #2EE6A8;
+  --accent-strong-fallback: #177354;
+  --accent-strong: var(--accent-strong-fallback);
+  --accent-tint: rgba(46,230,168,.12);
+  --primary-bg: var(--accent);
+  --primary-text: #0F1214;
+  --neutral: #2A2E31;
+  --neutral-track: #262B2E;
+  --freeze: #FFC453;
+  --freeze-text: #FFC453;
+  --freeze-bg: rgba(255,196,83,.10);
+  --toast-bg: #F5F7F8;
+  --toast-text: #15191B;
+  --nav-bg: #0F1214;
+  --nav-active: var(--accent);
+  --sheet-bg: var(--card);
+  --sheet-shadow: 0 -16px 38px rgba(0,0,0,.32);
+  --day-1: #2EE6A8;
+  --day-2: #4DA3FF;
+  --day-3: #A78BFA;
+  --day-4: #FFC453;
+  --day-5: #FF7A6B;
+  --day-6: #F472B6;
+  --day-7: #A3E635;
+  --day-1-strong-fallback: #177354;
+  --day-2-strong-fallback: #265280;
+  --day-3-strong-fallback: #54467D;
+  --day-4-strong-fallback: #80622A;
+  --day-5-strong-fallback: #803D36;
+  --day-6-strong-fallback: #7A395B;
+  --day-7-strong-fallback: #52731A;
+  --radius-card: 24px;
+  --radius-control: 14px;
+  --radius-pill: 999px;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+:root { --accent-strong: var(--accent-strong-fallback); }
+@supports (color: color-mix(in srgb, red 50%, black)) {
+  :root[data-theme="light"] { --accent-strong: color-mix(in srgb, var(--accent) 50%, #000000); }
+  :root[data-theme="light"] {
+    --day-1-strong: color-mix(in srgb, var(--day-1) 50%, #000000);
+    --day-2-strong: color-mix(in srgb, var(--day-2) 50%, #000000);
+    --day-3-strong: color-mix(in srgb, var(--day-3) 50%, #000000);
+    --day-4-strong: color-mix(in srgb, var(--day-4) 50%, #000000);
+    --day-5-strong: color-mix(in srgb, var(--day-5) 50%, #000000);
+    --day-6-strong: color-mix(in srgb, var(--day-6) 50%, #000000);
+    --day-7-strong: color-mix(in srgb, var(--day-7) 50%, #000000);
+  }
+}
+:root {
+  --day-1-strong: var(--day-1-strong-fallback);
+  --day-2-strong: var(--day-2-strong-fallback);
+  --day-3-strong: var(--day-3-strong-fallback);
+  --day-4-strong: var(--day-4-strong-fallback);
+  --day-5-strong: var(--day-5-strong-fallback);
+  --day-6-strong: var(--day-6-strong-fallback);
+  --day-7-strong: var(--day-7-strong-fallback);
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #F4F6F7;
+  --card: #FFFFFF;
+  --card-2: #EEF1F2;
+  --text: #101314;
+  --muted: #667075;
+  --muted-on-neutral: #5C666B;
+  --line: rgba(16,19,20,.08);
+  --accent-tint: rgba(46,230,168,.12);
+  --primary-bg: #15181A;
+  --primary-text: #FFFFFF;
+  --neutral: #E4E8EA;
+  --neutral-track: #E3E7E9;
+  --freeze: #B67D18;
+  --freeze-text: #7F5811;
+  --freeze-bg: rgba(182,125,24,.10);
+  --toast-bg: #15191A;
+  --toast-text: #F5F7F8;
+  --nav-bg: #FFFFFF;
+  --nav-active: var(--accent-strong);
+  --sheet-bg: #FFFFFF;
+  --sheet-shadow: 0 -16px 38px rgba(0,0,0,.14);
+}
+* { box-sizing: border-box; }
+html { min-width: 320px; background: var(--bg); scroll-behavior: smooth; }
+body { min-width: 320px; min-height: 100vh; margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+button,input,select,textarea { font: inherit; }
+button { color: inherit; }
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: 3px; }
+button:disabled { cursor: not-allowed; opacity: .48; }
+svg { display: block; }
+.icon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: 0 0 auto; }
+.page { max-width: 1600px; margin: 0 auto; padding: 24px clamp(12px,2vw,30px) 48px; }
+.board-head { display:flex; align-items:flex-end; justify-content:space-between; gap:18px; margin:0 auto 22px; max-width:1420px; }
+.kicker { margin:0 0 7px; color:var(--muted); font-size:10px; font-weight:850; letter-spacing:.15em; text-transform:uppercase; }
+.board-head h1 { margin:0; font-size:clamp(25px,3vw,38px); line-height:1.04; letter-spacing:-.055em; font-weight:900; }
+.board-head p { max-width:720px; margin:9px 0 0; color:var(--muted); font-size:12px; }
+.version-chip { padding:9px 14px; border-radius:999px; background:var(--card); color:var(--accent-strong); font-size:12px; font-weight:900; white-space:nowrap; border:1px solid var(--line); }
+.phone-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:26px 18px; align-items:start; justify-items:center; }
+.phone-card { width:100%; min-width:0; }
+.frame-caption { display:flex; justify-content:space-between; align-items:center; gap:8px; margin:0 4px 10px; color:var(--muted); font-size:10px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; }
+.frame-caption span:last-child { color:var(--accent-strong); }
+.device { position:relative; width:min(100%,360px); height:760px; margin:0 auto; padding:9px; overflow:hidden; border-radius:43px; background:#080A0B; box-shadow:0 0 0 1px rgba(255,255,255,.18),0 20px 50px rgba(0,0,0,.23); }
+:root[data-theme="light"] .device { background:#15191A; box-shadow:0 0 0 1px rgba(0,0,0,.18),0 20px 50px rgba(0,0,0,.14); }
+.device-inner { position:relative; display:flex; flex-direction:column; width:100%; height:100%; overflow:hidden; border-radius:35px; background:var(--bg); }
+.notch { position:absolute; z-index:20; top:7px; left:50%; width:104px; height:23px; transform:translateX(-50%); border-radius:0 0 14px 14px; background:#080A0B; pointer-events:none; }
+.statusbar { flex:0 0 29px; height:29px; display:flex; justify-content:space-between; align-items:center; padding:8px 17px 0; color:var(--muted); font-size:9px; font-weight:800; }
+.status-icons { display:flex; align-items:center; gap:5px; }
+.signal { width:13px; height:9px; border-bottom:2px solid currentColor; border-radius:2px; opacity:.8; }
+.battery { width:15px; height:8px; border:1px solid currentColor; border-radius:2px; position:relative; }
+.battery::after { content:""; position:absolute; right:-3px; top:2px; width:2px; height:3px; background:currentColor; }
+.app-head { min-height:49px; flex:0 0 49px; display:flex; justify-content:space-between; align-items:center; gap:8px; padding:3px 15px 7px; border-bottom:1px solid var(--line); }
+.brand { display:flex; align-items:center; gap:8px; color:var(--text); font-size:17px; line-height:1; font-weight:900; letter-spacing:-.055em; }
+.brand-mark { width:29px; height:29px; display:grid; place-items:center; border-radius:10px; background:var(--card-2); color:var(--accent-strong); }
+.top-meta { display:flex; gap:5px; align-items:center; font-size:9px; font-weight:850; color:var(--muted); }
+.top-meta span,.top-meta strong { padding:6px 8px; border-radius:999px; background:var(--card); white-space:nowrap; }
+.top-meta strong { color:var(--text); }
+.screen-scroll { flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:var(--line) transparent; padding:12px 12px 17px; }
+.bottom-nav { flex:0 0 63px; min-height:63px; display:grid; grid-template-columns:repeat(6,1fr); align-items:center; gap:0; padding:4px 5px max(5px,env(safe-area-inset-bottom)); background:var(--nav-bg); border-top:1px solid var(--line); }
+.nav-item { min-width:0; min-height:48px; border:0; border-radius:12px; background:transparent; color:var(--muted); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; cursor:pointer; padding:2px 0; }
+.nav-item .icon { width:17px; height:17px; }
+.nav-item small { font-size:8px; line-height:1.1; white-space:nowrap; }
+.nav-item[aria-current="page"] { color:var(--nav-active); }
+.nav-item[aria-current="page"] small { font-weight:900; }
+.card { margin:0 0 10px; padding:13px; border-radius:var(--radius-card); background:var(--card); }
+.card-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:9px; }
+.card-head h2,.card h2 { margin:0; font-size:13px; line-height:1.25; font-weight:900; letter-spacing:-.02em; }
+.card-head small { color:var(--muted); font-size:9px; }
+.screen-title { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin:1px 1px 11px; }
+.screen-title h1 { margin:2px 0 0; font-size:25px; line-height:1.02; letter-spacing:-.06em; font-weight:900; }
+.eyebrow { color:var(--muted); font-size:8px; font-weight:850; letter-spacing:.13em; text-transform:uppercase; }
+.icon-button { width:42px; height:42px; flex:0 0 42px; display:grid; place-items:center; border:0; border-radius:13px; background:var(--card); color:var(--text); cursor:pointer; }
+.button-row { display:flex; flex-wrap:wrap; gap:7px; align-items:center; }
+.primary-button,.secondary-button,.quiet-button { min-height:44px; padding:0 13px; border:0; border-radius:var(--radius-pill); font-size:11px; font-weight:850; cursor:pointer; }
+.primary-button { background:var(--primary-bg); color:var(--primary-text); }
+.secondary-button { background:var(--card-2); color:var(--text); }
+.quiet-button { background:transparent; color:var(--accent-strong); padding:0 9px; }
+.small-button { min-height:36px; padding:0 10px; font-size:10px; }
+.muted { color:var(--muted); }
+.small { font-size:10px; }
+.tiny { font-size:8px; }
+.notice { padding:10px 12px; margin:0 0 9px; border-radius:13px; background:var(--card-2); color:var(--text); font-size:10px; }
+.notice.success { background:var(--accent-tint); color:var(--accent-strong); }
+.notice.warning { background:var(--freeze-bg); color:var(--freeze-text); }
+.notice.dashed { border:1px dashed var(--muted); background:transparent; color:var(--muted); }
+.chips { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 11px; }
+.chip { min-height:27px; padding:5px 9px; display:inline-flex; align-items:center; gap:5px; border-radius:999px; background:var(--card); color:var(--muted); font-size:9px; font-weight:800; }
+.chip strong { color:var(--text); }
+.day-overview { display:grid; grid-template-columns:94px minmax(0,1fr); align-items:center; gap:12px; }
+.progress-ring { position:relative; width:94px; height:94px; }
+.progress-ring svg { width:100%; height:100%; transform:rotate(-90deg); }
+.progress-ring circle { fill:none; stroke-width:8; }
+.progress-ring .track { stroke:var(--neutral-track); }
+.progress-ring .value { stroke:var(--accent-strong); stroke-linecap:round; }
+.ring-center { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; }
+.ring-center strong { font-size:23px; line-height:1; font-weight:900; letter-spacing:-.04em; font-variant-numeric:tabular-nums; }
+.ring-center span { margin-top:4px; color:var(--muted); font-size:9px; }
+.planned-time { color:var(--muted); font-size:10px; }
+.planned-time strong { color:var(--text); font-size:13px; }
+.priority-label { margin:12px 2px 6px; color:var(--muted); font-size:9px; font-weight:900; letter-spacing:.1em; }
+.task-list { overflow:hidden; border-radius:15px; background:var(--card); }
+.task-row { min-height:67px; padding:7px 8px 7px 4px; display:grid; grid-template-columns:44px minmax(0,1fr) auto; align-items:center; gap:5px; border-bottom:1px solid var(--line); }
+.task-row:last-child { border-bottom:0; }
+.task-toggle { width:44px; height:44px; border:0; padding:0; display:grid; place-items:center; border-radius:10px; background:transparent; cursor:pointer; }
+.task-box { width:26px; height:26px; border:1.7px solid var(--muted); border-radius:8px; display:grid; place-items:center; color:#0F1214; }
+.task-box .icon { width:16px; height:16px; opacity:0; }
+.task-toggle[aria-pressed="true"] .task-box { border-color:var(--task-strong,var(--accent-strong)); background:var(--task-color,var(--accent)); }
+.task-toggle[aria-pressed="true"] .task-box .icon { opacity:1; }
+.task-copy { min-width:0; }
+.task-copy strong { display:block; font-size:10px; line-height:1.3; font-weight:800; overflow-wrap:anywhere; }
+.task-meta { display:flex; flex-wrap:wrap; gap:4px; align-items:center; margin-top:4px; color:var(--muted); font-size:8px; }
+.task-status { min-height:23px; padding:3px 7px; border-radius:999px; display:inline-flex; align-items:center; background:var(--neutral); color:var(--muted-on-neutral); font-size:8px; line-height:1.2; font-weight:850; white-space:nowrap; }
+.task-status.done { background:var(--accent-tint); color:var(--accent-strong); }
+.first-move { padding:12px; display:flex; align-items:flex-start; gap:9px; background:var(--card-2); border-radius:15px; }
+.first-mark { width:30px; height:30px; flex:0 0 30px; display:grid; place-items:center; border-radius:10px; background:var(--accent-tint); color:var(--accent-strong); }
+.first-move strong { display:block; font-size:11px; }
+.first-move p { margin:3px 0 0; color:var(--muted); font-size:9px; }
+.goal-list { display:grid; gap:7px; }
+.goal-row { padding:10px; border-radius:13px; background:var(--card-2); display:grid; grid-template-columns:minmax(0,1fr) auto; gap:6px; align-items:center; }
+.goal-row strong { display:block; font-size:10px; line-height:1.3; }
+.goal-row small { display:block; margin-top:3px; color:var(--muted); font-size:8px; }
+.goal-actions { display:flex; align-items:center; gap:3px; }
+.goal-actions button { min-width:35px; min-height:35px; border:0; border-radius:10px; background:transparent; color:var(--muted); cursor:pointer; }
+.achievement-row { display:flex; gap:7px; overflow:auto; padding-bottom:2px; }
+.achievement-chip { min-width:112px; padding:9px; border-radius:12px; background:var(--card-2); }
+.achievement-chip strong { display:block; font-size:9px; }
+.achievement-chip span { color:var(--muted); font-size:8px; }
+/* Journal */
+.date-switcher { min-height:40px; margin-bottom:10px; border-radius:999px; background:var(--card); display:grid; grid-template-columns:40px 1fr 40px; align-items:center; }
+.date-switcher button { height:40px; width:40px; border:0; background:transparent; border-radius:50%; display:grid; place-items:center; cursor:pointer; }
+.date-switcher strong { text-align:center; font-size:10px; font-weight:850; }
+.journal-summary-top { display:flex; justify-content:space-between; align-items:flex-end; gap:8px; }
+.journal-percent { font-size:42px; font-weight:900; letter-spacing:-.07em; line-height:.95; }
+.journal-counts { display:flex; gap:6px; }
+.count-tile { min-width:68px; padding:8px; border-radius:12px; background:var(--card-2); }
+.count-tile strong { display:block; font-size:19px; line-height:1; font-weight:900; }
+.count-tile span { color:var(--muted); font-size:8px; }
+.read-task { min-height:37px; padding:6px 2px; border-bottom:1px solid var(--line); display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:9px; }
+.read-task:last-child { border-bottom:0; }
+.status-pill { min-height:22px; padding:3px 7px; border-radius:999px; display:inline-flex; align-items:center; font-size:8px; font-weight:850; white-space:nowrap; background:var(--neutral); color:var(--muted-on-neutral); }
+.status-pill.done { color:var(--accent-strong); background:var(--accent-tint); }
+.chart-bars { min-height:130px; display:grid; grid-template-columns:repeat(auto-fit,minmax(25px,1fr)); align-items:end; gap:5px; padding:0 2px; border-bottom:1px solid var(--line); }
+.chart-col { height:124px; min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:4px; }
+.chart-count { height:13px; color:var(--muted); font-size:8px; font-weight:850; }
+.chart-bar-track { width:100%; max-width:20px; height:88px; display:flex; flex-direction:column; justify-content:flex-end; overflow:hidden; border-radius:6px 6px 2px 2px; }
+.chart-bar { width:100%; min-height:3px; }
+.chart-bar.open { background:var(--neutral); }
+.chart-bar.done { background:var(--day-color,var(--accent)); }
+.chart-bar.gap { height:88px; border:1px dashed var(--muted); background:var(--card-2); border-radius:6px; }
+.chart-label { height:14px; color:var(--muted); font-size:8px; }
+.legend-days { display:flex; flex-wrap:wrap; gap:6px 8px; margin-top:9px; }
+.legend-day { display:inline-flex; align-items:center; gap:4px; color:var(--muted); font-size:8px; }
+.legend-day i { width:7px; height:7px; border-radius:50%; display:block; }
+/* Streak */
+.streak-hero { padding:12px; display:grid; grid-template-columns:40px 1fr auto; align-items:center; gap:9px; }
+.streak-mark { width:40px; height:40px; border-radius:13px; background:var(--card-2); color:var(--accent-strong); display:grid; place-items:center; }
+.streak-number { font-size:39px; line-height:.95; font-weight:950; letter-spacing:-.07em; }
+.streak-copy { color:var(--muted); font-size:8px; margin-top:4px; }
+.best-summary { padding:8px; border-radius:12px; background:var(--card-2); text-align:center; }
+.best-summary strong { display:block; font-size:18px; line-height:1.1; }
+.best-summary span { display:block; color:var(--muted); font-size:8px; }
+.week-strip-labels,.week-strip-track { display:grid; grid-template-columns:repeat(7,1fr); gap:5px; }
+.week-strip-labels span { color:var(--muted); text-align:center; font-size:8px; }
+.week-strip-segment { position:relative; height:6px; border-radius:4px; background:var(--neutral); }
+.week-strip-segment.active { background:var(--segment-color); }
+.week-strip-segment.freeze { border:2px solid var(--freeze); background:transparent; }
+.week-strip-segment.today::after { content:""; position:absolute; left:50%; bottom:-7px; width:4px; height:4px; transform:translateX(-50%); border-radius:50%; background:var(--text); }
+.heatmap { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; }
+.heat-cell { min-width:0; height:25px; border-radius:6px; display:grid; place-items:center; font-size:7px; font-weight:850; border:1px solid transparent; background:var(--heat,var(--card-2)); color:var(--text); }
+.heat-cell.zero { background:var(--neutral)!important; color:var(--muted-on-neutral); }
+.heat-cell.missing { background:var(--card-2)!important; color:var(--muted); border:1px dashed var(--muted); }
+.heat-cell.freeze { border:2px solid var(--freeze); color:var(--freeze-text); background:var(--freeze-bg)!important; }
+.heat-legend { display:flex; flex-wrap:wrap; gap:6px 9px; margin-top:8px; color:var(--muted); font-size:8px; }
+.heat-legend span { display:inline-flex; align-items:center; gap:4px; }
+.heat-legend i { width:8px; height:8px; border-radius:3px; display:inline-block; }
+.best-row { display:grid; grid-template-columns:76px 1fr 22px; align-items:center; gap:7px; margin-top:8px; }
+.best-row span { color:var(--muted); font-size:8px; }
+.best-track { height:7px; border-radius:99px; overflow:hidden; background:var(--neutral-track); }
+.best-fill { height:100%; border-radius:inherit; background:var(--accent); }
+.best-row strong { font-size:9px; text-align:right; }
+.weave-wrap { padding:7px; background:var(--card-2); border-radius:14px; }
+.weave-svg { width:100%; height:auto; }
+.thread-done { stroke:var(--thread-color,var(--accent)); fill:none; stroke-width:3; stroke-linecap:round; }
+.thread-open { stroke:var(--muted); fill:none; stroke-width:2; stroke-dasharray:3 3; stroke-linecap:round; }
+.thread-freeze { stroke:var(--freeze); fill:none; stroke-width:3; stroke-linecap:round; }
+.weave-label { fill:var(--muted); font:8px system-ui,sans-serif; }
+.weave-freeze-label { fill:var(--freeze-text); font:8px system-ui,sans-serif; }
+.milestone-notice { padding:9px 11px; margin:0 0 9px; border-radius:12px; background:var(--card-2); font-size:9px; font-weight:850; }
+/* Stats */
+.segmented { display:grid; grid-template-columns:repeat(2,1fr); gap:4px; padding:4px; border-radius:999px; background:var(--card-2); }
+.segment-button { min-height:38px; border:0; border-radius:999px; background:transparent; color:var(--muted); font-size:10px; font-weight:850; cursor:pointer; }
+.segment-button[aria-pressed="true"] { background:var(--accent-tint); color:var(--accent-strong); outline:1px solid var(--accent-strong); outline-offset:-1px; }
+:root:not([data-theme="light"]) .segment-button[aria-pressed="true"] { background:var(--accent); color:#0F1214; outline-color:transparent; }
+.stats-overview { display:grid; grid-template-columns:102px 1fr; gap:11px; align-items:center; }
+.stats-ring { width:102px; height:102px; position:relative; }
+.stats-ring svg { width:102px; height:102px; transform:rotate(-90deg); }
+.stats-ring circle { fill:none; stroke-width:9; }
+.stats-ring .track { stroke:var(--neutral-track); }
+.stats-ring .value { stroke:var(--accent-strong); stroke-linecap:round; }
+.stats-ring-copy { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; flex-direction:column; }
+.stats-ring-copy strong { font-size:22px; line-height:1; }
+.stats-ring-copy span { color:var(--muted); font-size:8px; margin-top:3px; }
+.metric-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:6px; }
+.metric { padding:9px; border-radius:12px; background:var(--card-2); }
+.metric strong { display:block; font-size:17px; line-height:1.1; }
+.metric span { color:var(--muted); font-size:8px; }
+.radar-svg { width:100%; max-height:190px; overflow:visible; }
+.radar-grid { fill:none; stroke:var(--line); stroke-width:1; }
+.radar-axis { stroke:var(--line); stroke-width:1; }
+.radar-area { fill:var(--accent-tint); stroke:var(--accent-strong); stroke-width:2; stroke-linejoin:round; }
+.radar-line { fill:none; stroke:var(--accent-strong); stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.radar-point { fill:var(--accent-strong); stroke:var(--card); stroke-width:1.5; }
+.radar-label { fill:var(--muted); font:9px system-ui,sans-serif; }
+.radar-values { display:grid; grid-template-columns:repeat(2,1fr); gap:4px 8px; }
+.radar-values span { color:var(--muted); font-size:8px; }
+.radar-values strong { color:var(--text); font-size:9px; }
+/* Timer */
+.timer-wrap { min-height:320px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; }
+.timer-ring { position:relative; width:220px; height:220px; margin:8px auto 16px; }
+.timer-ring svg { width:100%; height:100%; transform:rotate(-90deg); }
+.timer-ring circle { fill:none; stroke-width:10; }
+.timer-ring .track { stroke:var(--neutral-track); }
+.timer-ring .value { stroke:var(--accent-strong); stroke-linecap:round; }
+.timer-copy { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+.timer-time { font-size:42px; font-weight:950; line-height:1; letter-spacing:-.06em; }
+.timer-phase { margin-top:8px; color:var(--muted); font-size:9px; font-weight:850; letter-spacing:.1em; text-transform:uppercase; }
+.pomo-dots { display:flex; gap:9px; justify-content:center; margin:6px 0 18px; }
+.pomo-dot { width:12px; height:12px; border-radius:50%; background:var(--neutral); }
+.pomo-dot.done { background:var(--accent); }
+/* Profile & forms */
+.field { display:grid; gap:5px; min-width:0; margin-bottom:9px; }
+.field label { color:var(--muted); font-size:9px; font-weight:850; }
+.field input,.field select,.field textarea { width:100%; min-height:40px; padding:8px 10px; border:1px solid var(--line); border-radius:12px; background:var(--card-2); color:var(--text); }
+.field textarea { min-height:70px; resize:vertical; }
+.field input[type=range] { padding:0; min-height:28px; accent-color:var(--accent-strong); appearance:none; background:transparent; cursor:pointer; }
+.field input[type=range]::-webkit-slider-runnable-track { height:8px; border-radius:99px; background:var(--neutral-track); }
+.field input[type=range]::-webkit-slider-thumb { width:18px; height:18px; margin-top:-5px; border:3px solid var(--bg); border-radius:50%; background:var(--accent-strong); appearance:none; }
+.field input[type=range]::-moz-range-track { height:8px; border-radius:99px; background:var(--neutral-track); }
+.field input[type=range]::-moz-range-thumb { width:13px; height:13px; border:3px solid var(--bg); border-radius:50%; background:var(--accent-strong); }
+.form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.presets { display:flex; flex-wrap:wrap; gap:4px; margin-top:2px; }
+.preset-chip { min-height:29px; padding:0 9px; border:0; border-radius:999px; background:var(--card-2); color:var(--muted); font-size:8px; font-weight:850; cursor:pointer; }
+.preset-chip[aria-pressed="true"] { background:var(--accent-tint); color:var(--accent-strong); }
+.profile-metrics { display:grid; grid-template-columns:repeat(3,1fr); gap:5px; }
+.profile-metric { padding:8px 6px; background:var(--card-2); border-radius:11px; text-align:center; }
+.profile-metric strong { display:block; font-size:16px; }
+.profile-metric span { display:block; color:var(--muted); font-size:7px; }
+.queue-step { display:flex; align-items:center; gap:7px; padding:6px 0; border-bottom:1px solid var(--line); font-size:9px; }
+.queue-step:last-child { border-bottom:0; }
+.step-dot { width:7px; height:7px; border-radius:50%; background:var(--accent); flex:0 0 7px; }
+.reward-row { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:7px; padding:9px 0; border-bottom:1px solid var(--line); }
+.reward-row:last-child { border-bottom:0; }
+.reward-row strong { display:block; font-size:10px; }
+.reward-row small { display:block; color:var(--muted); font-size:8px; }
+.reward-cost { display:flex; align-items:center; gap:6px; }
+.reward-cost b { font-size:9px; white-space:nowrap; }
+.sheet-backdrop { position:absolute; inset:0; z-index:30; display:flex; align-items:flex-end; background:rgba(0,0,0,.56); }
+.sheet-backdrop[hidden] { display:none; }
+.sheet { position:relative; width:100%; max-height:84%; overflow-y:auto; padding:8px 14px max(18px,env(safe-area-inset-bottom)); border-radius:25px 25px 25px 25px; background:var(--sheet-bg); box-shadow:var(--sheet-shadow); overscroll-behavior:contain; }
+.sheet-handle { width:40px; height:4px; margin:2px auto 9px; border-radius:99px; background:var(--muted); opacity:.5; }
+.sheet-header { min-height:42px; display:flex; align-items:center; gap:8px; margin-bottom:7px; }
+.sheet-header h2 { flex:1; margin:0; font-size:15px; line-height:1.2; font-weight:900; }
+.sheet-close { width:38px; height:38px; border:0; border-radius:50%; background:var(--card-2); display:grid; place-items:center; cursor:pointer; }
+.sheet-section { padding:10px 0; border-top:1px solid var(--line); }
+.sheet-section h3 { margin:0 0 8px; font-size:10px; font-weight:900; }
+.theme-switcher { display:grid; grid-template-columns:repeat(3,1fr); gap:4px; padding:4px; border-radius:999px; background:var(--card-2); }
+.theme-option { min-height:38px; border:0; border-radius:999px; background:transparent; color:var(--muted); font-size:9px; font-weight:850; cursor:pointer; }
+.theme-option.active { background:var(--accent-tint); color:var(--accent-strong); outline:1px solid var(--accent-strong); }
+:root:not([data-theme="light"]) .theme-option.active { background:var(--accent); color:#0F1214; outline-color:transparent; }
+.palette-swatches { display:flex; flex-wrap:wrap; gap:5px; }
+.swatch-button { width:34px; height:34px; padding:3px; border:0; border-radius:50%; background:transparent; display:grid; place-items:center; cursor:pointer; }
+.swatch-button[aria-pressed="true"] { outline:2px solid var(--text); outline-offset:-1px; }
+.swatch-dot { width:27px; height:27px; border-radius:50%; }
+.day-color-grid { display:grid; gap:6px; }
+.day-color-row { min-height:35px; display:grid; grid-template-columns:24px minmax(0,1fr); gap:6px; align-items:center; }
+.day-color-row strong { color:var(--muted); font-size:8px; }
+.day-swatches { display:flex; gap:3px; overflow-x:auto; scrollbar-width:none; }
+.day-swatch { flex:0 0 29px; width:29px; height:31px; padding:0; border:0; background:transparent; display:grid; place-items:center; cursor:pointer; }
+.day-swatch span { width:22px; height:22px; border:2px solid transparent; border-radius:7px; }
+.day-swatch[aria-pressed="true"] span { border-color:var(--text); outline:1px solid var(--bg); }
+.preset-row { display:flex; flex-wrap:wrap; gap:5px; }
+.preset-button { min-height:34px; padding:0 10px; border:0; border-radius:999px; background:var(--card-2); color:var(--text); font-size:9px; font-weight:850; cursor:pointer; }
+.preset-button[aria-pressed="true"] { background:var(--accent); color:#0F1214; }
+:root[data-theme="light"] .preset-button[aria-pressed="true"] { background:var(--accent-tint); color:var(--accent-strong); outline:1px solid var(--accent-strong); }
+.palette-preview { min-height:52px; padding:8px; border-radius:12px; background:var(--card-2); display:flex; align-items:flex-end; justify-content:space-around; gap:6px; }
+.palette-preview span { width:100%; max-width:22px; border-radius:6px 6px 2px 2px; }
+.confirm-panel { padding:11px; border:1px solid var(--freeze); border-radius:13px; background:var(--freeze-bg); cursor:default; }
+.confirm-panel strong { display:block; font-size:10px; }
+.confirm-panel p { margin:5px 0 9px; color:var(--muted); font-size:9px; }
+.toast-root { position:fixed; z-index:100; left:16px; right:16px; bottom:22px; display:flex; flex-direction:column; align-items:center; pointer-events:none; }
+.toast { max-width:560px; width:fit-content; padding:11px 15px; border-radius:14px; background:var(--toast-bg); color:var(--toast-text); font-size:11px; font-weight:850; box-shadow:0 8px 24px rgba(0,0,0,.18); }
+.burst-layer { position:fixed; inset:0; z-index:90; pointer-events:none; overflow:hidden; }
+.burst-particle { position:absolute; width:6px; height:6px; border-radius:50%; animation:burst 400ms ease-out forwards; }
+@keyframes burst { 0% { transform:translate(0,0) scale(1); opacity:1; } 100% { transform:translate(var(--tx),var(--ty)) scale(0); opacity:0; } }
+.empty-copy { padding:11px; border-radius:13px; background:var(--card-2); color:var(--muted); font-size:9px; }
+.onboarding-list { display:grid; gap:9px; }
+.onboarding-goal { padding:11px; border-radius:15px; background:var(--card); border:1px solid var(--line); }
+.onboarding-goal-head { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:7px; }
+.onboarding-goal-head b { font-size:10px; }
+.remove-goal { min-height:34px; padding:0 8px; border:0; border-radius:999px; background:var(--card-2); color:var(--muted); font-size:8px; font-weight:850; cursor:pointer; }
+.onboarding-bottom { display:grid; gap:7px; margin-top:10px; }
+@media (max-width:1200px) { .phone-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px 12px; } }
+@media (max-width:720px) {
+  .page { padding:14px 0 34px; }
+  .board-head { align-items:flex-start; padding:0 16px; margin-bottom:14px; }
+  .board-head p { max-width:260px; }
+  .phone-grid { display:flex; gap:14px; overflow-x:auto; padding:4px 12px 18px; scroll-snap-type:x mandatory; scroll-padding:12px; scrollbar-width:thin; }
+  .phone-card { flex:0 0 min(88vw,360px); scroll-snap-align:start; }
+  .device { width:100%; height:min(78vh,760px); min-height:620px; }
+  .version-chip { padding:7px 10px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  *,*::before,*::after { scroll-behavior:auto!important; transition:none!important; animation:none!important; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="board-head">
+    <div>
+      <p class="kicker">FOCUS · PRODUCT EXPERIENCE BOARD</p>
+      <h1>Визуальный прототип</h1>
+      <p>8 телефонных кадров · интерактивная IA v1.2.1 · все данные демо-сессии сбрасываются при перезагрузке, тема и палитра сохраняются.</p>
+    </div>
+    <span class="version-chip">v3 · DEMO</span>
+  </header>
+  <main id="phone-grid" class="phone-grid" aria-label="Восемь экранов FOCUS"></main>
+</div>
+<input id="import-file" type="file" accept="application/json,.json" hidden>
+<div id="toast-root" class="toast-root" aria-live="polite" aria-atomic="true"></div>
+<div id="burst-layer" class="burst-layer" aria-hidden="true"></div>
+<script>
+'use strict';
+
+const ACCENTS = ['#2EE6A8','#4DA3FF','#A78BFA','#FFC453','#FF7A6B','#F472B6','#A3E635','#5BC0BE','#E6A15C','#C4CDD2'];
+const DAY_NAMES = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+const AREA_NAMES = {study:'Учёба',sport:'Спорт',code:'Код',content:'Контент'};
+const AREA_KEYS = ['study','sport','code','content'];
+const PRESETS = {
+  'Мята': {accent:'#2EE6A8',days:['#2EE6A8','#4DA3FF','#A78BFA','#FFC453','#FF7A6B','#F472B6','#A3E635']},
+  'Океан': {accent:'#4DA3FF',days:['#4DA3FF','#5BC0BE','#2EE6A8','#C4CDD2','#E6A15C','#A78BFA','#F472B6']},
+  'Нейтраль': {accent:'#C4CDD2',days:['#C4CDD2','#A3E635','#5BC0BE','#E6A15C','#C4CDD2','#A78BFA','#4DA3FF']},
+  'Закат': {accent:'#FF7A6B',days:['#FF7A6B','#E6A15C','#FFC453','#F472B6','#FF7A6B','#A78BFA','#C4CDD2']},
+  'Лес': {accent:'#5BC0BE',days:['#5BC0BE','#2EE6A8','#A3E635','#C4CDD2','#E6A15C','#4DA3FF','#A78BFA']},
+  'Ягода': {accent:'#F472B6',days:['#F472B6','#FF7A6B','#A78BFA','#4DA3FF','#C4CDD2','#E6A15C','#5BC0BE']},
+  'Пастель': {accent:'#75D6BC',days:['#2EE6A8','#4DA3FF','#C4CDD2','#FFC453','#F472B6','#5BC0BE','#A3E635']}
+};
+const DAY_STRONG = {
+  '#2EE6A8':'#177354','#4DA3FF':'#265280','#A78BFA':'#54467D','#FFC453':'#80622A','#FF7A6B':'#803D36',
+  '#F472B6':'#7A395B','#A3E635':'#52731A','#5BC0BE':'#2E605F','#E6A15C':'#73502E','#C4CDD2':'#626669','#75D6BC':'#3B6B5E'
+};
+const DEFAULT_DAYS = PRESETS['Мята'].days.slice();
+const moneylessXP = {1:45,2:35,3:25,4:20,5:15};
+const prefs = {theme:readPref('focus-theme','auto'),accent:readPref('focus-accent','#2EE6A8'),days:readDays()};
+
+function readPref(key,fallback){try{return localStorage.getItem(key)||fallback;}catch(_){return fallback;}}
+function readDays(){try{const value=JSON.parse(localStorage.getItem('focus-days')||'null');return Array.isArray(value)&&value.length===7?value:DEFAULT_DAYS.slice();}catch(_){return DEFAULT_DAYS.slice();}}
+function savePrefs(){try{localStorage.setItem('focus-theme',prefs.theme);localStorage.setItem('focus-accent',prefs.accent);localStorage.setItem('focus-days',JSON.stringify(prefs.days));}catch(_){}}
+function cssSet(name,value){document.documentElement.style.setProperty(name,value);}
+function strongFor(color){return DAY_STRONG[color]||'#626669';}
+function applyPaletteVars(){
+  cssSet('--accent',prefs.accent);cssSet('--accent-strong-fallback',strongFor(prefs.accent));
+  prefs.days.forEach((color,i)=>{cssSet(`--day-${i+1}`,color);cssSet(`--day-${i+1}-strong-fallback`,strongFor(color));});
+}
+function applyTheme(){
+  const media=window.matchMedia('(prefers-color-scheme: dark)');
+  const resolved=prefs.theme==='auto'?(media.matches?'dark':'light'):prefs.theme;
+  document.documentElement.dataset.themePreference=prefs.theme;
+  document.documentElement.dataset.theme=resolved;
+  document.querySelector('meta[name="theme-color"]').content=resolved==='light'?'#F4F6F7':'#0F1214';
+  applyPaletteVars();savePrefs();
+}
+const mediaTheme=window.matchMedia('(prefers-color-scheme: dark)');
+mediaTheme.addEventListener?.('change',()=>{if(prefs.theme==='auto')applyTheme();});
+applyTheme();
+
+const localDate = new Date();
+const TODAY = dateKey(localDate);
+const STARTED_ON = shiftDate(TODAY,-74);
+let idCounter=0;
+function makeId(prefix='id'){idCounter+=1;return `${prefix}-${idCounter}-${Math.random().toString(36).slice(2,7)}`;}
+function dateKey(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
+function dateFromKey(key){return new Date(`${key}T12:00:00`);}
+function shiftDate(key,amount){const d=dateFromKey(key);d.setDate(d.getDate()+amount);return dateKey(d);}
+function weekdayIndex(key){return (dateFromKey(key).getDay()+6)%7;}
+function fmtDate(key,opts={day:'numeric',month:'short'}){return new Intl.DateTimeFormat('ru-RU',opts).format(dateFromKey(key));}
+function dayColor(key){return `var(--day-${weekdayIndex(key)+1})`;}
+function dayStrong(key){return `var(--day-${weekdayIndex(key)+1}-strong)`;}
+function esc(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
+function icon(name){
+  const paths={home:'<path d="m3.5 10 8.5-7 8.5 7M5.5 9.2V21h13V9.2M9.5 21v-7h5v7"/>',journal:'<path d="M6 4.5h12a2 2 0 0 1 2 2v13H6a3 3 0 0 1-3-3v-9a3 3 0 0 1 3-3ZM6 4.5v15M9 9h7M9 13h7"/>',flame:'<path d="M13.2 2.8c.7 3.8-2.6 4.8-2 7.6.3 1.2 1.3 1.8 2.4 1.7 2-.2 2.5-2.4 2.2-4.1 3.1 2.4 4.7 5.1 4.7 7.9a8.5 8.5 0 0 1-17 0c0-3.5 2.2-6.7 5.7-9.2-.3 2.3-.1 3.8 1.2 4.2 1.4.4 2.1-.9 1.7-2.1-.6-1.8-.2-4 1.1-6Z"/>',chart:'<path d="M4 20V11M10 20V4M16 20v-7M22 20V8M2 20.5h20"/>',timer:'<circle cx="12" cy="13" r="8.5"/><path d="M12 8v5l3 2M9 2.5h6M12 2.5V4"/>',user:'<circle cx="12" cy="8" r="3.5"/><path d="M4.5 20c.7-3.5 3.4-5.3 7.5-5.3s6.8 1.8 7.5 5.3"/>',check:'<path d="m4.5 12.5 5 5 10-11"/>',close:'<path d="m6 6 12 12M18 6 6 18"/>',left:'<path d="m15 5-7 7 7 7"/>',right:'<path d="m9 5 7 7-7 7"/>',palette:'<path d="M12 3a9 9 0 1 0 0 18h1.1a2.1 2.1 0 0 0 1.7-3.3c-.7-1 .1-2.4 1.3-2.4h1.5A3.4 3.4 0 0 0 21 12c0-5-4-9-9-9Z"/><path d="M7.5 11h.01M10 7.5h.01M14.5 7.5h.01M17 11h.01"/>',plus:'<path d="M12 5v14M5 12h14"/>',edit:'<path d="m4 16.5-.8 4.3 4.3-.8L20 7.5 16.5 4 4 16.5Z"/><path d="m14.5 6 3.5 3.5"/>',pause:'<path d="M8 5v14M16 5v14"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>'};
+  return `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${paths[name]||paths.check}</svg>`;
+}
+function areaLabel(key){return AREA_NAMES[key]||'Другое';}
+function xpEarned(){return state.xpEvents.reduce((sum,e)=>sum+(e.xpEarned||0),0);}
+function xpSpent(){return state.xpEvents.reduce((sum,e)=>sum+(e.xpSpent||0),0);}
+function xpBalance(){return xpEarned()-xpSpent();}
+function levelFrom(xp){let level=1;while(level<10&&xp>=150*level*(level+1))level+=1;return level;}
+function fmtMinutes(total){const h=Math.floor(total/60),m=total%60;return h?`≈${h} ч ${m} мин`:`≈${m} мин`;}
+function appendEarn(id,xp,label,category='demo'){
+  if(state.xpEvents.some(e=>e.id===id))return false;
+  state.xpEvents.push({id,type:'earn',category,xpEarned:xp,xpSpent:0,label,at:new Date().toISOString()});return true;
+}
+function appendSpend(reward){
+  const cost=Number(reward.cost)||0;
+  if(cost<0||cost>xpBalance())return false;
+  const id=makeId(`reward-${reward.id}`);
+  state.xpEvents.push({id,type:'spend',category:'reward',xpEarned:0,xpSpent:cost,label:reward.title,at:new Date().toISOString(),rewardId:reward.id});
+  return true;
+}
+const initialTasks=[
+  {id:'t1',goalId:'g-week-1',title:'Закончить разбор логики',area:'study',priority:1,estimateMin:45,done:false},
+  {id:'t2',goalId:'g-week-1',title:'Решить 2 задачи по Python',area:'code',priority:2,estimateMin:30,done:true},
+  {id:'t3',goalId:'g-week-1',title:'Повторить тему по русскому',area:'study',priority:3,estimateMin:25,done:false},
+  {id:'t4',title:'Тренировка: верх тела',area:'sport',priority:4,estimateMin:60,done:false},
+  {id:'t5',title:'Подготовить заметки для проекта',area:'content',priority:5,estimateMin:15,done:false}
+];
+const initialGoals=[
+  {id:'g-week-1',level:'week',title:'Закрыть блок по информатике',area:'study',priority:1,estimateMin:90,horizon:shiftDate(TODAY,4),parentId:'g-month',active:true,steps:['Разобрать таблицы истинности','Решить 5 заданий','Проверить ошибки']},
+  {id:'g-global',level:'global',title:'Подготовиться к ЕГЭ',area:'study',priority:1,estimateMin:120,horizon:shiftDate(TODAY,210),parentId:null,active:true,steps:['Системно пройти информатику','Поднять профильную математику','Стабилизировать русский']},
+  {id:'g-month',level:'month',title:'Декабрь: закрыть пробелы',area:'study',priority:2,estimateMin:60,horizon:dateKey(new Date(dateFromKey(TODAY).getFullYear(),dateFromKey(TODAY).getMonth()+1,0)),parentId:'g-global',active:true,steps:['Разобрать сложные темы','Сделать 3 пробника']}
+];
+const state={
+  tasks:initialTasks.map(t=>({...t})),goals:initialGoals.map(g=>({...g,steps:g.steps.slice()})),
+  xpEvents:[
+    {id:'seed-earned-1',type:'earn',category:'task',xpEarned:180,xpSpent:0,label:'История задач',at:new Date().toISOString()},
+    {id:'seed-earned-2',type:'earn',category:'week',xpEarned:450,xpSpent:0,label:'Недельные цели',at:new Date().toISOString()},
+    {id:'seed-earned-3',type:'earn',category:'day',xpEarned:320,xpSpent:0,label:'Активные дни',at:new Date().toISOString()},
+    {id:'seed-spend-1',type:'spend',category:'reward',xpEarned:0,xpSpent:100,label:'Кофе с собой',rewardId:'old-1',at:new Date().toISOString()}
+  ],
+  rewards:[{id:'film',title:'Киновечер',cost:300,active:true},{id:'rest',title:'Вечер без дел',cost:450,active:true},{id:'book',title:'Новая книга',cost:650,active:true}],
+  checkin:null,freezeDays:{},freezeUsed:false,closed:false,
+  tomorrowPlan:{plannedBy:'planner',closed:false,tasks:[{title:'Повторить тему №8',area:'study',priority:2,estimateMin:30}]},
+  statsPeriod:7,startedOn:STARTED_ON
+};
+state.tasks.filter(t=>t.done).forEach(t=>appendEarn(`task:${TODAY}:${t.id}:done`,moneylessXP[t.priority],t.title,'task'));
+appendEarn(`day:${TODAY}:active`,10,'Активный день','day');
+
+const history={};
+for(let offset=41;offset>=1;offset--){
+  const key=shiftDate(TODAY,-offset);
+  if(offset%7===0||offset%11===0){history[key]={recorded:false,tasks:[],freezeUsed:false};continue;}
+  const count=offset===9?7:3+(offset%3);const done=(offset%5===0)?0:Math.min(count,(offset*3)% (count+1));
+  const tasks=Array.from({length:count},(_,i)=>({id:`h-${key}-${i}`,title:`Задача ${i+1}`,priority:(i%5)+1,area:AREA_KEYS[i%4],estimateMin:20,done:i<done}));
+  history[key]={recorded:true,tasks,freezeUsed:offset===19};
+}
+const weaveFreezeKey=shiftDate(TODAY,-3);
+history[weaveFreezeKey]={...(history[weaveFreezeKey]||{recorded:true,tasks:[]}),recorded:true,freezeUsed:true};
+const weaveOverflowKey=shiftDate(TODAY,-5);
+history[weaveOverflowKey]={recorded:true,freezeUsed:false,tasks:Array.from({length:7},(_,i)=>({id:`overflow-${i}`,title:`Дополнительная задача ${i+1}`,priority:(i%5)+1,area:AREA_KEYS[i%4],estimateMin:15,done:i<4}))};
+const yesterday=shiftDate(TODAY,-1);
+if(history[yesterday])history[yesterday]={recorded:true,tasks:[
+  {id:'y1',title:'Повторение формул',priority:1,area:'study',estimateMin:30,done:true},
+  {id:'y2',title:'Практика Python',priority:2,area:'code',estimateMin:45,done:true},
+  {id:'y3',title:'Чтение',priority:4,area:'study',estimateMin:15,done:false}
+],freezeUsed:false};
+let journalDate=yesterday;
+let timer={phase:'focus',running:false,remainingMs:25*60*1000,endAt:null,pomosToday:2};
+let timerInterval=null;
+let plannerChoice=0;
+let plannerCandidate={title:'Повторить сложную тему',area:'study',priority:2,estimateMin:30};
+let plannerCustomVisible=false;
+let onboardingGoals=[{title:'Подготовиться к ЕГЭ',area:'study',priority:1,estimateMin:60,firstStep:'Решить диагностический вариант'}];
+let importFile=null;
+const phones=[
+  {id:'p1',label:'01 · первый запуск',screen:'onboarding',nav:false},
+  {id:'p2',label:'02 · ежедневный контроль',screen:'diary',nav:true},
+  {id:'p3',label:'03 · read-only история',screen:'journal',nav:true},
+  {id:'p4',label:'04 · стрик и непрерывность',screen:'streak',nav:true},
+  {id:'p5',label:'05 · аналитика',screen:'stats',nav:true},
+  {id:'p6',label:'06 · Pomodoro',screen:'timer',nav:true},
+  {id:'p7',label:'07 · профиль оператора',screen:'profile',nav:true},
+  {id:'p8',label:'08 · палитра и тема',screen:'profile',nav:true,sheet:'palette'}
+];
+const phoneScreens=Object.fromEntries(phones.map(p=>[p.id,p.screen]));
+const phoneSheets=Object.fromEntries(phones.map(p=>[p.id,p.sheet||null]));
+const phoneSheetData={};
+const board=document.getElementById('phone-grid');
+
+function taskTotal(tasks){return tasks.length;}
+function taskDone(tasks){return tasks.filter(t=>t.done).length;}
+function taskMinutes(tasks){return tasks.reduce((s,t)=>s+(Number(t.estimateMin)||0),0);}
+function getDayRecord(key){
+  if(key===TODAY)return {recorded:state.closed||state.tasks.some(t=>t.done),tasks:state.tasks,closed:state.closed,freezeUsed:state.freezeUsed};
+  if(key===shiftDate(TODAY,1)&&state.tomorrowPlan)return {recorded:true,tasks:state.tomorrowPlan.tasks||[],closed:!!state.tomorrowPlan.closed,freezeUsed:false};
+  return history[key]||{recorded:false,tasks:[],freezeUsed:!!state.freezeDays[key]};
+}
+function orderedTasks(){return state.tasks.slice().sort((a,b)=>a.priority-b.priority||a.estimateMin-b.estimateMin);}
+function renderTopMeta(){return `<div class="top-meta"><span>УР. ${levelFrom(xpBalance())}</span><strong>${xpBalance()} XP</strong></div>`;}
+function renderNav(screen){
+  const items=[['diary','home','Дневник'],['journal','journal','Журнал'],['streak','flame','Стрик'],['stats','chart','Статистика'],['timer','timer','Таймер'],['profile','user','Профиль']];
+  return `<nav class="bottom-nav" aria-label="Основная навигация">${items.map(([id,ico,label])=>`<button class="nav-item" type="button" data-action="navigate" data-screen="${id}" aria-current="${screen===id?'page':'false'}">${icon(ico)}<small>${label}</small></button>`).join('')}</nav>`;
+}
+function renderPhone(phone){
+  const screen=phoneScreens[phone.id];
+  const onboarding=screen==='onboarding';
+  const content=renderScreen(phone.id,screen);
+  return `<article class="phone-card" data-phone-card="${phone.id}">
+    <div class="frame-caption"><span>${esc(phone.label)}</span><span>${onboarding?'FIRST RUN':'LIVE FRAME'}</span></div>
+    <div class="device"><div class="device-inner">
+      <div class="notch"></div><div class="statusbar"><span>${new Intl.DateTimeFormat('ru-RU',{hour:'2-digit',minute:'2-digit'}).format(new Date())}</span><span class="status-icons"><i class="signal"></i><i class="battery"></i></span></div>
+      ${onboarding?'':`<header class="app-head"><div class="brand"><span class="brand-mark">${icon('home')}</span><span>FOCUS</span></div>${renderTopMeta()}</header>`}
+      <div class="screen-scroll" data-scroll="${phone.id}">${content}</div>
+      ${phone.nav&&!onboarding?renderNav(screen):''}
+      ${renderSheet(phone.id)}
+    </div></div>
+  </article>`;
+}
+function renderScreen(phoneId,screen){
+  switch(screen){
+    case 'onboarding':return renderOnboarding();
+    case 'diary':return renderDiary(phoneId);
+    case 'journal':return renderJournal();
+    case 'streak':return renderStreak();
+    case 'stats':return renderStats();
+    case 'timer':return renderTimer();
+    case 'profile':return renderProfile(phoneId);
+    default:return renderDiary(phoneId);
+  }
+}
+function renderOnboarding(){
+  return `<div class="screen-title"><div><div class="eyebrow">НАЧАЛО РАБОТЫ</div><h1>Твой фокус</h1></div><span class="chip">01 / 01</span></div>
+    <p class="muted small">Определи направления и первый выполнимый шаг. Список целей можно менять.</p>
+    <div id="onboarding-goals" class="onboarding-list">${onboardingGoals.map((g,i)=>onboardingGoalCard(g,i)).join('')}</div>
+    <div class="onboarding-bottom"><button class="secondary-button" type="button" data-action="onboarding-add">${icon('plus')} Добавить цель</button><button class="primary-button" type="button" data-action="onboarding-finish">Начать работу</button></div>
+    <p class="muted tiny">Данные остаются на устройстве. Онбординг не является вкладкой навигации.</p>`;
+}
+function onboardingGoalCard(g,i){
+  return `<section class="onboarding-goal" data-onboarding-goal="${i}"><div class="onboarding-goal-head"><b>Цель ${i+1}</b><button type="button" class="remove-goal" data-action="remove-onboarding-goal" data-index="${i}">Убрать эту цель</button></div>
+    <div class="field"><label>Название</label><input name="on-title-${i}" data-on-field="title" data-index="${i}" value="${esc(g.title)}" placeholder="Например, системно готовиться к ЕГЭ"></div>
+    <div class="form-grid"><div class="field"><label>Область</label><select data-on-field="area" data-index="${i}">${areaOptions(g.area)}</select></div><div class="field"><label>Приоритет</label><select data-on-field="priority" data-index="${i}">${priorityOptions(g.priority)}</select></div></div>
+    ${estimateField(g.estimateMin,`on-est-${i}`,`data-on-index="${i}"`)}
+    <div class="field"><label>Первый шаг</label><input data-on-field="firstStep" data-index="${i}" value="${esc(g.firstStep)}" placeholder="Действие до 5 минут"></div></section>`;
+}
+function areaOptions(selected){return AREA_KEYS.map(k=>`<option value="${k}" ${selected===k?'selected':''}>${areaLabel(k)}</option>`).join('');}
+function priorityOptions(selected=3){return [1,2,3,4,5].map(n=>`<option value="${n}" ${Number(selected)===n?'selected':''}>P${n} · ${moneylessXP[n]} XP</option>`).join('');}
+function estimateField(value,id,extra=''){
+  return `<div class="field"><label>Оценка времени, мин</label><input id="${id}" name="estimateMin" ${extra} type="number" min="5" max="600" step="5" value="${Number(value)||30}" list="estimate-presets"><div class="presets">${[10,15,30,60,120,180].map(n=>`<button type="button" class="preset-chip" data-action="preset-time" data-target="${id}" data-value="${n}">${n}</button>`).join('')}</div></div>`;
+}
+function renderDiary(phoneId){
+  const tasks=orderedTasks(),done=taskDone(tasks),total=tasks.length,minutes=taskMinutes(tasks),pct=total?done/total:0;
+  const circumference=2*Math.PI*42;
+  const groups=[1,2,3,4,5].map(p=>({p,tasks:tasks.filter(t=>t.priority===p)})).filter(g=>g.tasks.length);
+  const first=tasks.find(t=>!t.done&&(t.priority===1||t.priority===2));
+  const undone=tasks.some(t=>!t.done);
+  const firstMove=first?`<div class="first-move"><span class="first-mark">${icon('check')}</span><div><strong>${esc(first.title)}</strong><p>${first.estimateMin<=5?'Сделай сейчас за '+first.estimateMin+' мин':'Подготовительный шаг: открыть материал и выполнить первое действие · до 5 мин'}</p></div></div>`:undone?`<div class="empty-copy">Приоритетные задачи закрыты… Оставшиеся задачи P3–P5 можно выполнить без отдельного First Move.</div>`:`<div class="empty-copy">Все задачи дня закрыты. Первый ход не требуется.</div>`;
+  const weekGoals=state.goals.filter(g=>g.level==='week'&&g.active);
+  return `<div class="screen-title"><div><div class="eyebrow">${fmtDate(TODAY,{weekday:'long',day:'numeric',month:'long'})}</div><h1>Дневник</h1></div><div class="button-row"><button class="icon-button" type="button" data-action="goals-shortcut" data-phone="${phoneId}" title="Цели" aria-label="Цели">${icon('calendar')}</button><button class="icon-button" type="button" data-action="open-sheet" data-kind="palette" data-phone="${phoneId}" title="Палитра" aria-label="Палитра">${icon('palette')}</button></div></div>
+  <div class="chips"><span class="chip">${icon('flame')} <strong>8</strong> стрик</span><span class="chip"><strong>${xpBalance()}</strong> XP</span><span class="chip">Уровень <strong>${levelFrom(xpBalance())}</strong></span></div>
+  <section class="card"><div class="day-overview"><div class="progress-ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="track" cx="50" cy="50" r="42"/><circle class="value" cx="50" cy="50" r="42" style="stroke:${dayStrong(TODAY)};stroke-dasharray:${circumference};stroke-dashoffset:${circumference*(1-pct)}"/></svg><div class="ring-center"><strong>${done} из ${total}</strong><span>задач</span></div></div><div><div class="eyebrow">ПЛАН НА СЕГОДНЯ</div><div class="planned-time">запланировано<br><strong>${fmtMinutes(minutes)}</strong></div><div class="button-row" style="margin-top:9px"><button class="secondary-button small-button" type="button" data-action="open-sheet" data-kind="planner" data-phone="${phoneId}">Планер «Завтра»</button></div></div></div></section>
+  ${groups.map(group=>`<div class="task-group"><div class="priority-label">P${group.p} · ${moneylessXP[group.p]} XP</div><div class="task-list">${group.tasks.map(t=>taskRow(t,phoneId)).join('')}</div></div>`).join('')}
+  <div class="button-row" style="margin:7px 0 13px"><button class="primary-button" type="button" data-action="close-day">Закрыть день</button><span class="muted tiny">${state.closed?'День закрыт':'После закрытия запись становится read-only'}</span></div>
+  <section class="card" id="diary-goals-${phoneId}" data-goals-block><div class="card-head"><h2>Цели недели</h2><button class="quiet-button small-button" type="button" data-action="open-goal" data-phone="${phoneId}">+ Добавить</button></div><div class="goal-list">${weekGoals.length?weekGoals.map(g=>`<div class="goal-row"><div><strong>${esc(g.title)}</strong><small>${areaLabel(g.area)} · P${g.priority} · ${g.steps.filter(s=>s.done).length||0}/${g.steps.length} шагов</small></div><div class="goal-actions"><button type="button" aria-label="Редактировать" data-action="edit-goal" data-id="${g.id}" data-phone="${phoneId}">${icon('edit')}</button><button type="button" aria-label="Пауза" data-action="pause-goal" data-id="${g.id}">${icon('pause')}</button></div></div>`).join(''):'<p class="muted small">Нет активных недельных целей.</p>'}</div><button class="secondary-button small-button" style="margin-top:8px" type="button" data-action="goals-shortcut" data-phone="${phoneId}">Открыть цели</button></section>
+  <section class="card"><div class="card-head"><h2>Первый ход</h2><span class="eyebrow">≤5 МИН</span></div>${firstMove}</section>
+  <section class="card"><div class="card-head"><h2>Последние достижения</h2><small>топ-2</small></div><div class="achievement-row"><div class="achievement-chip"><strong>Первая неделя</strong><span>7 дней в системе</span></div><div class="achievement-chip"><strong>Фокус ×10</strong><span>10 задач закрыто</span></div></div></section>`;
+}
+function taskRow(task,phoneId){
+  const strong=task.done?`--task-strong:${dayStrong(TODAY)};`:'';
+  return `<div class="task-row"><button type="button" class="task-toggle" data-action="toggle-task" data-id="${task.id}" aria-pressed="${task.done}" ${state.closed?'disabled':''} aria-label="${task.done?'Снять выполнение':'Выполнить'}: ${esc(task.title)}" style="--task-color:${dayColor(TODAY)};${strong}"><span class="task-box">${icon('check')}</span></button><div class="task-copy"><strong>${esc(task.title)}</strong><div class="task-meta"><span>${areaLabel(task.area)}</span><span>·</span><span>≈${task.estimateMin} мин</span><span>·</span><span>P${task.priority}</span></div></div><span class="task-status ${task.done?'done':''}">${task.done?'Готово':'Открыта'}</span></div>`;
+}
+function renderJournal(){
+  const day=getDayRecord(journalDate);const hasRecord=!!day.recorded;const tasks=hasRecord?day.tasks:[];const done=taskDone(tasks),total=taskTotal(tasks),pct=total?Math.round(done/total*100):0;
+  const chartKeys=Array.from({length:7},(_,i)=>shiftDate(journalDate,-6+i));
+  return `<div class="screen-title"><div><div class="eyebrow">ИСТОРИЯ ВЫПОЛНЕНИЯ</div><h1>Журнал</h1></div><span class="chip">read-only</span></div>
+  <div class="date-switcher"><button type="button" data-action="journal-date" data-delta="-1">${icon('left')}</button><strong>${fmtDate(journalDate,{weekday:'short',day:'numeric',month:'long'})}</strong><button type="button" data-action="journal-date" data-delta="1">${icon('right')}</button></div>
+  <section class="card"><div class="journal-summary-top"><div><div class="eyebrow">ИТОГ ДНЯ</div><div class="journal-percent">${hasRecord?pct+'%':'—'}</div></div><div class="journal-counts"><div class="count-tile"><strong>${hasRecord?done:'—'}</strong><span>Сделано</span></div><div class="count-tile"><strong>${hasRecord?total-done:'—'}</strong><span>Не сделано</span></div></div></div>
+  ${hasRecord?`<div class="read-task">Выполнено <b>${done} из ${total}</b></div>${tasks.map(t=>`<div class="read-task"><span>${esc(t.title)} <small class="muted">· P${t.priority}</small></span><span class="status-pill ${t.done?'done':''}">${t.done?'Сделано':'Не сделано'}</span></div>`).join('')}`:`<div class="notice dashed" style="margin-top:12px">Нет записи за эту дату. Отсутствие записи не считается нулевым результатом.</div>`}</section>
+  <section class="card"><div class="card-head"><h2>Последние 7 дней</h2><small>по выбранную дату включительно</small></div><div class="chart-bars">${chartKeys.map(key=>chartColumn(key)).join('')}</div><div class="legend-days">${DAY_NAMES.map((n,i)=>`<span class="legend-day"><i style="background:var(--day-${i+1})"></i>${n}</span>`).join('')}</div></section>`;
+}
+function chartColumn(key,statsMode=false){
+  const day=statsMode?statsDayRecord(key):getDayRecord(key),recorded=!!day.recorded,tasks=recorded?day.tasks:[],done=taskDone(tasks),total=taskTotal(tasks),height=total?88*done/total:0,open=total?88-height:0;
+  return `<div class="chart-col" title="${fmtDate(key)}: ${recorded?done+'/'+total:'нет записи'}"><span class="chart-count">${recorded?done+'/'+total:'—'}</span><div class="chart-bar-track">${recorded?`${open>0?`<span class="chart-bar open" style="height:${open}px"></span>`:''}${height>0?`<span class="chart-bar done" style="height:${height}px;--day-color:${dayColor(key)}"></span>`:''}`:'<span class="chart-bar gap"></span>'}</div><span class="chart-label">${DAY_NAMES[weekdayIndex(key)]}</span></div>`;
+}
+function weekKeys(end=TODAY){const start=shiftDate(end,-weekdayIndex(end));return Array.from({length:7},(_,i)=>shiftDate(start,i));}
+function countDirectionChanges(counts){const deltas=counts.slice(1).map((value,index)=>Number(value)-Number(counts[index]));let changes=0;for(let i=1;i<deltas.length;i+=1)if(deltas[i-1]*deltas[i]<0)changes+=1;return changes;}
+function hasAdjacentZeros(counts){return counts.some((v,i)=>v===0&&counts[i+1]===0);}
+function weekPattern(counts){
+  const active=counts.filter(v=>v>0).length;const firstThree=counts.slice(0,3).filter(v=>v>0).length;const lastThree=counts.slice(4).filter(v=>v>0).length;const reversals=countDirectionChanges(counts);const zeroRuns=hasAdjacentZeros(counts);
+  if(active<=1)return 'Пока тишина';
+  if(active>=5&&!zeroRuns)return 'Ровный ритм';
+  if(lastThree>=2&&counts[6]>0)return 'Сильный финиш';
+  if(firstThree>=2&&lastThree<=1)return 'Рывок в начале';
+  if(reversals>=3)return 'Волна';
+  return 'Фрагментация';
+}
+function quantized(day){if(!day?.recorded||!day.tasks.length)return 0;const ratio=taskDone(day.tasks)/day.tasks.length;if(ratio<=0)return 0;return Math.min(100,Math.ceil(ratio*4)*25);}
+function hexToRgba(hex,alpha){const value=hex.replace('#','');const n=parseInt(value,16);return `rgba(${(n>>16)&255},${(n>>8)&255},${n&255},${alpha})`;}
+function renderWeekStrip(){
+  const keys=weekKeys();return `<div class="week-strip"><div class="week-strip-labels">${keys.map(k=>`<span>${DAY_NAMES[weekdayIndex(k)]}</span>`).join('')}</div><div class="week-strip-track">${keys.map(k=>{const d=getDayRecord(k);return `<span class="week-strip-segment ${d.recorded&&taskDone(d.tasks)>0?'active':''} ${d.freezeUsed||state.freezeDays[k]?'freeze':''} ${k===TODAY?'today':''}" style="--segment-color:${dayColor(k)}" title="${k}"></span>`;}).join('')}</div></div>`;
+}
+function renderHeatmap(){
+  const start=shiftDate(TODAY,-41);const dates=Array.from({length:42},(_,i)=>shiftDate(start,i));
+  return `<div class="heatmap">${dates.map(key=>{const d=getDayRecord(key),v=quantized(d);const dayIndex=weekdayIndex(key);const cls=!d.recorded?'missing':d.freezeUsed||state.freezeDays[key]?'freeze':v===0?'zero':'';return `<span class="heat-cell ${cls}" style="--heat:${d.recorded&&v?hexToRgba(prefs.days[dayIndex],({25:.18,50:.30,75:.44,100:.62})[v]):'var(--card-2)'}" title="${key}: ${!d.recorded?'нет записи':d.freezeUsed||state.freezeDays[key]?'freeze':v+'%'}">${d.recorded?(v||'0'):''}</span>`;}).join('')}</div>`;
+}
+function renderWeave(){
+  const keys=weekKeys();let marks='';
+  keys.forEach((key,dayIndex)=>{
+    const d=getDayRecord(key);const x=28+dayIndex*38;
+    if(d.freezeUsed||state.freezeDays[key]){marks+=`<rect x="${x-10}" y="8" width="20" height="68" rx="6" class="thread-freeze"/><text x="${x}" y="88" text-anchor="middle" class="weave-freeze-label">F</text>`;return;}
+    const tasks=d.recorded?d.tasks:[];const n=Math.min(5,tasks.length);
+    for(let i=0;i<n;i+=1){const y1=15+i*11,y2=17+i*11+(tasks[i].done?4:-3);marks+=`<path d="M ${x-5} ${y1} C ${x+5} ${y1+5},${x-4} ${y2-4},${x+5} ${y2}" class="${tasks[i].done?'thread-done':'thread-open'}" style="--thread-color:${dayColor(key)}"/>`;}
+    if(tasks.length>5)marks+=`<text x="${x}" y="84" text-anchor="middle" class="weave-label">+${tasks.length-5}</text>`;
+    if(!d.recorded)marks+=`<path d="M ${x-6} 46 h12" class="thread-open"/>`;
+    marks+=`<text x="${x}" y="97" text-anchor="middle" class="weave-label">${DAY_NAMES[dayIndex]}</text>`;
+  });
+  return `<div class="weave-wrap"><svg class="weave-svg" viewBox="0 0 284 105" role="img" aria-label="Ткань недели"><line x1="10" y1="103" x2="274" y2="103" class="radar-axis"/>${marks}</svg></div>`;
+}
+function renderStreak(){
+  const counts=weekKeys().map(k=>taskDone(getDayRecord(k).tasks));const pattern=weekPattern(counts);const current=8;const freezeAvailable=!state.freezeUsed;
+  return `<div class="screen-title"><div><div class="eyebrow">ИСТОРИЯ ПОСЛЕДОВАТЕЛЬНОСТИ</div><h1>Стрик</h1></div><span class="chip">${pattern}</span></div>
+  <div class="notice milestone-notice">${current===3||current===7||current===30?`Достигнут рубеж ${current} дней`: 'Серия продолжается. Freeze сохраняет последовательность, но не считается активным днём.'}</div>
+  <section class="card"><div class="streak-hero"><div class="streak-mark">${icon('flame')}</div><div><div class="streak-number">${current}</div><div class="streak-copy">активных дней подряд</div></div><div class="best-summary"><strong>14</strong><span>Лучшая серия</span></div></div>${renderWeekStrip()}</section>
+  <section class="card"><div class="card-head"><h2>Календарь · 6 недель</h2><small>доля выполненного</small></div>${renderHeatmap()}<div class="heat-legend"><span><i style="background:var(--neutral)"></i>0%</span><span><i style="background:var(--day-2)"></i>25–50</span><span><i style="background:var(--day-1)"></i>75–100</span><span><i style="border:2px solid var(--freeze)"></i>freeze</span><span><i style="border:1px dashed var(--muted)"></i>нет записи</span></div></section>
+  <section class="card"><div class="card-head"><h2>Лучшие серии</h2></div><div class="best-row"><span>Текущая</span><div class="best-track"><div class="best-fill" style="width:57%"></div></div><strong>8</strong></div><div class="best-row"><span>Лучшая</span><div class="best-track"><div class="best-fill" style="width:100%"></div></div><strong>14</strong></div></section>
+  <section class="card"><div class="card-head"><h2>Ткань недели</h2><small>до 5 нитей в день</small></div>${renderWeave()}<div class="muted tiny" style="margin-top:7px">Выполнено — цвет дня · незавершено — нейтральная пунктирная нить · freeze — янтарная рамка и нить.</div></section>
+  <section class="card"><div class="card-head"><h2>Рубежи</h2></div><div class="chips"><span class="chip">3 дня · получено</span><span class="chip">7 дней · получено</span><span class="chip">30 дней · впереди</span></div><button class="${freezeAvailable?'secondary-button':'quiet-button'} small-button" type="button" data-action="use-freeze" ${freezeAvailable?'':'disabled'}>Использовать freeze · 1/неделю</button></section>`;
+}
+function statsDayRecord(key){if(key===TODAY&&!state.closed)return {recorded:false,tasks:[],freezeUsed:false};return getDayRecord(key);}
+function completionFor(keys){let done=0,total=0;keys.forEach(k=>{const d=statsDayRecord(k);if(d.recorded){done+=taskDone(d.tasks);total+=taskTotal(d.tasks);}});return {done,total,percent:total?Math.round(done/total*100):0,days:keys.filter(k=>statsDayRecord(k).recorded).length};}
+function radarValues(){return [78,62,85,null,54,67];}
+function radarSvg(values){
+  const cx=150,cy=104,r=72;const angles=Array.from({length:6},(_,i)=>(-90+i*60)*Math.PI/180);const xy=(a,scale)=>[cx+Math.cos(a)*r*scale,cy+Math.sin(a)*r*scale];
+  const polygon=scale=>angles.map(a=>xy(a,scale).map(v=>v.toFixed(1)).join(',')).join(' ');
+  const axes=angles.map(a=>{const [x,y]=xy(a,1);return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" class="radar-axis"/>`;}).join('');
+  const labels=['Учёба','Спорт','Код','Контент','Восст.','Фокус'];
+  const labelsHtml=angles.map((a,i)=>{const [x,y]=xy(a,1.22);const anchor=Math.abs(x-cx)<4?'middle':x<cx?'end':'start';return `<text x="${x.toFixed(1)}" y="${(y+3).toFixed(1)}" text-anchor="${anchor}" class="radar-label">${labels[i]}</text>`;}).join('');
+  const known=values.map((v,i)=>v===null?null:xy(angles[i],v/100)).filter(Boolean);
+  const points=known.map(([x,y])=>`${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+  const area=known.length>=3?`<polygon points="${points}" class="radar-area"/>`:known.length===2?`<polyline points="${points}" class="radar-line"/>`:'';
+  const pointMarks=known.map(([x,y])=>`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.5" class="radar-point"/>`).join('');
+  const rings=[.25,.5,.75,1].map(s=>`<polygon points="${polygon(s)}" class="radar-grid"/>`).join('');
+  return `<svg class="radar-svg" viewBox="0 0 300 210" role="img" aria-label="Радар шести направлений">${rings}${axes}${area}${pointMarks}${labelsHtml}</svg>`;
+}
+function renderStats(){
+  const count=state.statsPeriod;const start=shiftDate(TODAY,-(count-1));const currentKeys=Array.from({length:count},(_,i)=>shiftDate(start,i));const previousEnd=shiftDate(start,-1);const previousKeys=Array.from({length:count},(_,i)=>shiftDate(shiftDate(previousEnd,-(count-1)),i));
+  const curr=completionFor(currentKeys),prev=completionFor(previousKeys);const values=radarValues();const labels=['Учёба','Спорт','Код','Контент','Восстановление','Фокус'];const pct=curr.percent;const circumference=2*Math.PI*42;const chartKeys=currentKeys;
+  const diff=curr.percent-prev.percent;
+  return `<div class="screen-title"><div><div class="eyebrow">ТОЛЬКО ЗАПИСАННЫЕ ДНИ</div><h1>Статистика</h1></div><span class="chip">${count} дн.</span></div>
+  <div class="segmented" style="margin-bottom:10px"><button class="segment-button" type="button" data-action="stats-period" data-value="7" aria-pressed="${count===7}">7 дней</button><button class="segment-button" type="button" data-action="stats-period" data-value="30" aria-pressed="${count===30}">30 дней</button></div>
+  <section class="card"><div class="stats-overview"><div class="stats-ring"><svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="42"/><circle class="value" cx="50" cy="50" r="42" style="stroke-dasharray:${circumference};stroke-dashoffset:${circumference*(1-pct/100)}"/></svg><div class="stats-ring-copy"><strong>${curr.total?pct+'%':'—'}</strong><span>выполнение</span></div></div><div class="metric-grid"><div class="metric"><strong>${curr.done}</strong><span>задач done</span></div><div class="metric"><strong>${curr.days}</strong><span>дней с записью</span></div><div class="metric"><strong>${curr.total}</strong><span>задач всего</span></div><div class="metric"><strong>${diff>0?'+':''}${diff} п.п.</strong><span>к прошлому окну</span></div></div></div><p class="muted tiny" style="margin:9px 0 0">Текущий период: ${fmtDate(start)} — ${fmtDate(TODAY)}. Предыдущий: ${fmtDate(previousKeys[0])} — ${fmtDate(previousEnd)}. Календарные окна не сдвигаются из-за пропусков.</p></section>
+  <section class="card"><div class="card-head"><h2>Роза направлений</h2><small>null = нет наблюдений</small></div>${radarSvg(values)}<div class="radar-values">${labels.map((l,i)=>`<span>${l}: <strong>${values[i]===null?'—':values[i]+'%'}</strong></span>`).join('')}</div></section>
+  <section class="card"><div class="card-head"><h2>Динамика по дням</h2><small>последние 7 календарных дней</small></div><div class="chart-bars">${chartKeys.map(k=>chartColumn(k,true)).join('')}</div><p class="muted tiny" style="margin:7px 0 0">Пустые даты показаны пунктиром, а не как 0%. В расчёт среднего входят только recorded-дни после startedOn.</p></section>`;
+}
+function timerRemaining(){return timer.running&&timer.endAt?Math.max(0,timer.endAt-Date.now()):timer.remainingMs;}
+function renderTimer(){
+  const total=(timer.phase==='focus'?25:5)*60000;const remain=timerRemaining();const ratio=total?remain/total:1;const sec=Math.ceil(remain/1000);const label=`${String(Math.floor(sec/60)).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}`;const circumference=2*Math.PI*96;
+  return `<div class="screen-title"><div><div class="eyebrow">ОДНА ЗАДАЧА ЗА РАЗ</div><h1>Таймер</h1></div><span class="chip">${timer.phase==='focus'?'Фокус':'Перерыв'}</span></div>
+  <section class="card"><div class="timer-wrap"><div class="timer-ring"><svg viewBox="0 0 220 220"><circle class="track" cx="110" cy="110" r="96"/><circle class="value" cx="110" cy="110" r="96" style="stroke-dasharray:${circumference};stroke-dashoffset:${circumference*(1-ratio)}"/></svg><div class="timer-copy"><strong class="timer-time" data-timer-time>${label}</strong><span class="timer-phase">${timer.phase==='focus'?'25 минут · фокус':'5 минут · перерыв'}</span></div></div>
+  <div class="pomo-dots">${[0,1,2,3].map(i=>`<span class="pomo-dot ${i<timer.pomosToday?'done':''}"></span>`).join('')}</div><div class="button-row"><button class="primary-button" type="button" data-action="timer-toggle">${timer.running?'Пауза':'Старт'}</button><button class="secondary-button" type="button" data-action="timer-reset">Сброс</button></div><p class="muted tiny" style="margin-top:12px">Завершённая focus-фаза даёт +5 XP. Не более четырёх завершений за календарный день. Перерыв XP не даёт.</p></div></section>`;
+}
+function renderCheckin(){
+  const c=state.checkin;const energy=c?.energy??5,mood=c?.mood??5;
+  return `<section class="card"><div class="card-head"><h2>Вечерний чек-ин</h2><span class="chip ${c?'':'muted'}">${c?'СОХРАНЕНО':'НЕ СОХРАНЕНО'}</span></div><div class="notice ${c?'success':''}">${c?'Запись сохранена для сегодняшней даты.':'Placeholder 5/5 — это не сохранённая запись.'}</div>
+  <form data-form="checkin"><div class="field"><label>Энергия · <b data-range-value="energy">${energy}</b>/10</label><input type="range" name="energy" min="1" max="10" value="${energy}"></div><div class="field"><label>Настроение · <b data-range-value="mood">${mood}</b>/10</label><input type="range" name="mood" min="1" max="10" value="${mood}"></div><div class="field"><label>Короткая заметка</label><textarea name="note" placeholder="Что сегодня важно отметить?">${esc(c?.note||'')}</textarea></div><button class="primary-button" type="submit">Сохранить чек-ин</button></form></section>`;
+}
+function renderGoalDoc(g,phoneId){
+  return `<div class="goal-row" style="display:block"><div style="display:flex;justify-content:space-between;gap:7px;align-items:center"><strong>${esc(g.title)}</strong><div class="button-row"><span class="chip">${g.level==='global'?'GLOBAL':'MONTH'}</span><button class="quiet-button small-button" type="button" data-action="edit-goal" data-id="${g.id}" data-phone="${phoneId}">Изменить</button></div></div><small>${areaLabel(g.area)} · P${g.priority} · до ${fmtDate(g.horizon)}</small><div style="margin-top:7px">${g.steps.map((s,i)=>`<div class="queue-step"><i class="step-dot"></i><span>${esc(typeof s==='string'?s:s.title)}</span></div>`).join('')}</div></div>`;
+}
+function renderProfile(phoneId){
+  const activeRewards=state.rewards.filter(r=>r.active);const goals=state.goals.filter(g=>['global','month'].includes(g.level));const lifetime=xpEarned();
+  return `<div class="screen-title"><div><div class="eyebrow">ЛИЧНАЯ СИСТЕМА</div><h1>Профиль</h1></div><button class="icon-button" type="button" data-action="open-sheet" data-kind="palette" data-phone="${phoneId}">${icon('palette')}</button></div>
+  ${renderCheckin()}
+  <section class="card"><div class="card-head"><h2>Оператор</h2><span class="chip">УР. ${levelFrom(xpBalance())}</span></div><div class="profile-metrics"><div class="profile-metric"><strong>${xpBalance()}</strong><span>баланс XP</span></div><div class="profile-metric"><strong>8</strong><span>стрик сейчас</span></div><div class="profile-metric"><strong>14</strong><span>лучшая серия</span></div></div><div class="read-task"><span>startedOn</span><b>${fmtDate(state.startedOn,{day:'numeric',month:'short',year:'numeric'})}</b></div><div class="read-task"><span>Lifetime earned</span><b>${lifetime} XP</b></div><div class="read-task"><span>Потрачено</span><b>${xpSpent()} XP</b></div></section>
+  <section class="card"><div class="card-head"><h2>Глобальные и месячные цели</h2><button class="quiet-button small-button" type="button" data-action="open-goal" data-level="global" data-phone="${phoneId}">+ Цель</button></div><div class="goal-list">${goals.map(g=>renderGoalDoc(g,phoneId)).join('')}</div></section>
+  <section class="card"><div class="card-head"><h2>Недельные цели</h2><button class="quiet-button small-button" type="button" data-action="navigate" data-screen="diary">Открыть</button></div><p class="muted small">Активных целей: ${state.goals.filter(g=>g.level==='week'&&g.active).length}. Лимита «3 цели» нет.</p></section>
+  <section class="card"><div class="card-head"><h2>Внешний вид</h2><small>${prefs.theme==='auto'?'Авто':prefs.theme==='dark'?'Тёмная':'Светлая'}</small></div><button class="secondary-button small-button" type="button" data-action="open-sheet" data-kind="palette" data-phone="${phoneId}">Тема и палитра</button></section>
+  <section class="card"><div class="card-head"><h2>Архив достижений</h2><small>0 XP за достижения</small></div><div class="achievement-row"><div class="achievement-chip"><strong>Первая неделя</strong><span>получено</span></div><div class="achievement-chip"><strong>Фокус ×10</strong><span>получено</span></div><div class="achievement-chip"><strong>Ритм ×3</strong><span>получено</span></div></div></section>
+  <section class="card"><div class="card-head"><h2>Магазин само-наград</h2><small>${activeRewards.length}/5 активных</small></div>${activeRewards.map(r=>`<div class="reward-row"><div><strong>${esc(r.title)}</strong><small>Повторяемая награда · ${state.xpEvents.filter(e=>e.type==='spend'&&e.rewardId===r.id).length} покупок</small></div><div class="reward-cost"><b>${r.cost} XP</b><button class="secondary-button small-button" type="button" data-action="buy-reward" data-id="${r.id}">Купить</button><button class="quiet-button small-button" type="button" data-action="edit-reward" data-id="${r.id}">Изменить</button></div></div>`).join('')}<button class="quiet-button small-button" type="button" data-action="open-sheet" data-kind="reward" data-phone="${phoneId}">+ Новая награда</button></section>
+  <section class="card"><div class="card-head"><h2>Ритуал дня</h2><span class="chip">WEB DEMO</span></div><div class="notice warning">В веб-версии точные уведомления при закрытом приложении не гарантируются. Exact local alarms доступны только в Android-оболочке Capacitor с выданными разрешениями.</div><div class="read-task"><span>Старт / настройка</span><b>15:10</b></div><div class="read-task"><span>Вечерний чек-ин</span><b>21:30</b></div></section>
+  <section class="card"><div class="card-head"><h2>Данные</h2><small>локальная демо-сессия</small></div><div class="button-row"><button class="secondary-button small-button" type="button" data-action="export-data">Экспорт JSON</button><button class="secondary-button small-button" type="button" data-action="choose-import">Импорт JSON</button></div><p class="muted tiny" style="margin-top:8px">Остальные данные прототипа сбрасываются после перезагрузки. Предпочтение темы и палитры остаётся.</p></section>`;
+}
+function renderSheet(phoneId){
+  const kind=phoneSheets[phoneId];if(!kind)return '';
+  const data=phoneSheetData[phoneId]||{};
+  let title='',body='';
+  if(kind==='palette'){title='Палитра и тема';body=renderPaletteSheet();}
+  else if(kind==='goal'){title=data.goalId?'Редактировать цель':'Новая цель';body=renderGoalSheet(data,phoneId);}
+  else if(kind==='planner'){title='Планер «Завтра»';body=renderPlannerSheet(data,phoneId);}
+  else if(kind==='reward'){title=data.rewardId?'Редактор награды':'Новая награда';body=renderRewardSheet(data);}
+  else if(kind==='import-confirm'){title=data.step===2?'Подтверждение замены':'Импорт резервной копии';body=renderImportSheet(data);}
+  else return '';
+  return `<div class="sheet-backdrop" data-sheet-backdrop="${phoneId}"><section class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}" data-sheet-kind="${kind}"><div class="sheet-handle"></div><header class="sheet-header"><h2>${title}</h2><button class="sheet-close" type="button" data-action="close-sheet" data-phone="${phoneId}" aria-label="Закрыть">${icon('close')}</button></header>${body}</section></div>`;
+}
+function renderPaletteSheet(){
+  return `<section class="sheet-section"><h3>Тема</h3><div class="theme-switcher">${[['dark','Тёмная'],['light','Светлая'],['auto','Авто']].map(([v,l])=>`<button class="theme-option ${prefs.theme===v?'active':''}" type="button" data-action="theme" data-value="${v}">${l}</button>`).join('')}</div></section>
+  <section class="sheet-section"><h3>Акцентный цвет</h3><div class="palette-swatches">${ACCENTS.map(c=>`<button class="swatch-button" type="button" data-action="accent-swatch" data-color="${c}" data-accent-swatch aria-pressed="${prefs.accent===c}" aria-label="Акцент ${c}"><span class="swatch-dot" style="background:${c}"></span></button>`).join('')}</div></section>
+  <section class="sheet-section"><h3>Цвета дней недели</h3><div class="day-color-grid">${DAY_NAMES.map((name,i)=>`<div class="day-color-row"><strong>${name}</strong><div class="day-swatches">${ACCENTS.map(c=>`<button type="button" class="day-swatch" data-action="day-swatch" data-day="${i}" data-color="${c}" aria-pressed="${prefs.days[i]===c}" aria-label="${name}: ${c}"><span style="background:${c}"></span></button>`).join('')}</div></div>`).join('')}</div></section>
+  <section class="sheet-section"><h3>Пресеты · 7 наборов</h3><div class="preset-row">${Object.keys(PRESETS).map(name=>`<button type="button" class="preset-button" data-action="preset-palette" data-name="${name}" aria-pressed="${prefs.accent===PRESETS[name].accent&&prefs.days.every((c,i)=>c===PRESETS[name].days[i])}">${name}</button>`).join('')}</div></section>
+  <section class="sheet-section"><h3>Предпросмотр недели</h3><div class="palette-preview">${prefs.days.map((c,i)=>`<span data-preview-day="${i}" style="height:${22+(i%3)*7}px;background:${c}"></span>`).join('')}</div><p class="muted tiny" style="margin:7px 0 0">В light сильные оттенки текста/графики вычисляются через color-mix 50%; при отсутствии поддержки используется fallback-таблица.</p></section>`;
+}
+function renderGoalSheet(data,phoneId='p2'){
+  const goal=data.goalId?state.goals.find(g=>g.id===data.goalId):null;const g=goal||{level:data.level||'week',title:'',area:'study',priority:3,estimateMin:30,horizon:shiftDate(TODAY,7),parentId:'',steps:[]};
+  const parentLevel=g.level==='week'?'month':g.level==='month'?'global':null;const possible=parentLevel?state.goals.filter(x=>x.level===parentLevel):[];
+  return `<form data-form="goal" data-goal-id="${goal?.id||''}"><div class="field"><label>Название</label><input name="title" required value="${esc(g.title)}" placeholder="Название цели"></div><div class="form-grid"><div class="field"><label>Область</label><select name="area">${areaOptions(g.area)}</select></div><div class="field"><label>Приоритет</label><select name="priority">${priorityOptions(g.priority)}</select></div></div>
+  ${estimateField(g.estimateMin,`goal-estimate-${phoneId}`)}
+  <div class="form-grid"><div class="field"><label>Уровень</label><select name="level" data-goal-level><option value="week" ${g.level==='week'?'selected':''}>Неделя</option><option value="month" ${g.level==='month'?'selected':''}>Месяц</option><option value="global" ${g.level==='global'?'selected':''}>Глобальная</option></select></div><div class="field"><label>Горизонт</label><input name="horizon" type="date" value="${esc(g.horizon||'')}"></div></div>
+  <div class="field"><label>Родитель (${g.level==='week'?'месячная':g.level==='month'?'глобальная':'не нужен'})</label><select name="parentId" data-goal-parent><option value="">Без родителя</option>${possible.map(p=>`<option value="${p.id}" ${g.parentId===p.id?'selected':''}>${esc(p.title)}</option>`).join('')}</select><small class="muted tiny">week → month → global. Несовместимый parent очищается при смене уровня.</small></div>
+  <div class="field"><label>Шаги очереди · каждый с новой строки</label><textarea name="steps" placeholder="Разобрать тему&#10;Решить задачи">${esc(g.steps.map(s=>typeof s==='string'?s:s.title).join('\n'))}</textarea></div>
+  <button class="primary-button" type="submit">Сохранить цель</button></form>`;
+}
+function plannerSuggestions(){const queued=state.goals.filter(g=>g.active&&['global','month','week'].includes(g.level)).flatMap(g=>g.steps.filter(s=>typeof s==='string'?s.trim():s.status==='todo').map(s=>({title:typeof s==='string'?s:s.title,area:g.area,priority:g.priority,estimateMin:Math.max(10,Math.min(60,g.estimateMin||30))})));return queued.length?queued.slice(0,3):[{title:'Определить следующий шаг',area:'study',priority:2,estimateMin:30}];}
+function renderPlannerSheet(data,phoneId='p2'){
+  if(data.step==='replace')return `<div class="confirm-panel"><strong>На завтра уже есть принятый или закрытый план.</strong><p>Действие заменит сохранённый план. Отмена не изменяет существующую запись.</p><div class="button-row"><button class="primary-button small-button" type="button" data-action="planner-replace-confirm">Заменить план</button><button class="secondary-button small-button" type="button" data-action="planner-merge">Объединить</button><button class="quiet-button small-button" type="button" data-action="close-sheet">Отмена</button></div></div>`;
+  const carry=state.tasks.filter(t=>!t.done&&t.goalId&&state.goals.some(g=>g.id===t.goalId&&g.level==='week'&&g.active)).map(t=>t.title);
+  const candidate=data.candidate||plannerCandidate;
+  return `<p class="muted small">Планер доступен в любое время; рекомендуется вечером. Переносятся только незавершённые недельные задачи.</p>
+    <section class="sheet-section"><h3>Предложенный шаг</h3><div class="goal-row"><div><strong>${esc(candidate.title)}</strong><small>${areaLabel(candidate.area)} · P${candidate.priority} · ≈${candidate.estimateMin} мин</small></div><span class="chip">Завтра</span></div><div class="button-row" style="margin-top:8px"><button class="secondary-button small-button" type="button" data-action="planner-other">Другой шаг</button><button class="primary-button small-button" type="button" data-action="planner-accept">Согласен</button></div></section>
+    <section class="sheet-section"><h3>Перенести незавершённые weekly tasks</h3>${carry.length?carry.map(t=>`<div class="read-task"><span>${esc(t)}</span><span class="status-pill">todo</span></div>`).join(''):'<p class="muted tiny">Незавершённых задач нет.</p>'}</section>
+    <section class="sheet-section"><h3>Напишу сам</h3><button class="secondary-button small-button" type="button" data-action="planner-custom-toggle">${plannerCustomVisible?'Скрыть форму':'Напишу сам'}</button>${plannerCustomVisible?`<form data-form="planner-custom" style="margin-top:9px"><div class="field"><label>Название</label><input name="title" required placeholder="Что сделать завтра?" value="${esc(candidate.custom?candidate.title:'')}"></div><div class="form-grid"><div class="field"><label>Область</label><select name="area">${areaOptions(candidate.custom?candidate.area:'study')}</select></div><div class="field"><label>Приоритет</label><select name="priority">${priorityOptions(candidate.custom?candidate.priority:3)}</select></div></div>${estimateField(candidate.custom?candidate.estimateMin:15,`planner-estimate-${phoneId}`)}<button class="primary-button small-button" type="submit">Принять свою задачу</button></form>`:''}</section>
+    <section class="sheet-section"><button class="quiet-button small-button" type="button" data-action="close-sheet">Отложить</button></section>`;
+}
+function renderRewardSheet(data={}){const reward=state.rewards.find(r=>r.id===data.rewardId);return `<form data-form="reward" data-reward-id="${reward?.id||''}"><div class="field"><label>Название награды</label><input name="title" required placeholder="Например, прогулка или киновечер" value="${esc(reward?.title||'')}"></div><div class="field"><label>Стоимость XP</label><input name="cost" type="number" min="1" step="1" value="${reward?.cost||300}" required></div><p class="muted tiny">До пяти активных наград. Покупка повторяема: active остаётся true, история хранится в spend-событиях.</p><button class="primary-button" type="submit" ${!reward&&state.rewards.filter(r=>r.active).length>=5?'disabled':''}>${reward?'Сохранить награду':'Добавить награду'}</button></form>`;}
+function renderImportSheet(data){
+  if(data.step===2)return `<div class="confirm-panel"><strong>Второе подтверждение: заменить все демо-данные?</strong><p>Перед заменой будет сформирован и скачан JSON-снимок текущего состояния. Если snapshot не удастся подготовить, импорт не выполняется.</p><div class="chips"><span class="chip">SNAPSHOT REQUIRED</span><span class="chip">${esc(importFile?.name||'backup.json')}</span></div><div class="button-row"><button class="primary-button small-button" type="button" data-action="import-final-replace">Сделать snapshot и заменить</button><button class="secondary-button small-button" type="button" data-action="import-back">Назад</button></div></div>`;
+  return `<p class="muted small">Импорт демо JSON. «Заменить» требует второго подтверждения. До записи текущие данные сохраняются в автоматически скачиваемом snapshot.</p><div class="notice warning">${esc(importFile?.name||'Файл не выбран')}</div><div class="button-row"><button class="primary-button small-button" type="button" data-action="import-prepare-replace">Заменить данные</button><button class="secondary-button small-button" type="button" data-action="import-merge">Объединить записи</button><button class="quiet-button small-button" type="button" data-action="close-sheet">Отмена</button></div>`;
+}
+function renderAll(){
+  const scrolls={};document.querySelectorAll('[data-scroll]').forEach(el=>scrolls[el.dataset.scroll]=el.scrollTop);
+  board.innerHTML=phones.map(renderPhone).join('');
+  Object.entries(scrolls).forEach(([id,top])=>{const el=board.querySelector(`[data-scroll="${id}"]`);if(el)el.scrollTop=top;});
+}
+function rerenderPhone(phoneId){
+  const old=board.querySelector(`[data-phone-card="${phoneId}"]`);const phone=phones.find(p=>p.id===phoneId);if(!old||!phone)return;
+  const scroll=old.querySelector('[data-scroll]')?.scrollTop||0;const wrapper=document.createElement('div');wrapper.innerHTML=renderPhone(phone);old.replaceWith(wrapper.firstElementChild);
+  const fresh=board.querySelector(`[data-phone-card="${phoneId}"] [data-scroll]`);if(fresh)fresh.scrollTop=scroll;
+}
+function setSheet(phoneId,kind,data={}){phoneSheets[phoneId]=kind;phoneSheetData[phoneId]={...data};rerenderPhone(phoneId);}
+function closeSheet(phoneId){phoneSheets[phoneId]=null;delete phoneSheetData[phoneId];rerenderPhone(phoneId);}
+function toast(message){const root=document.getElementById('toast-root');const item=document.createElement('div');item.className='toast';item.textContent=message;root.replaceChildren(item);window.clearTimeout(toast.timer);toast.timer=window.setTimeout(()=>item.remove(),2300);}
+function burstAt(rect){if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;const layer=document.getElementById('burst-layer');const x=rect.left+rect.width/2,y=rect.top+rect.height/2;for(let i=0;i<8;i+=1){const a=Math.PI*2*i/8;const p=document.createElement('span');p.className='burst-particle';p.style.left=`${x}px`;p.style.top=`${y}px`;p.style.background=document.documentElement.dataset.theme==='light'?strongFor(prefs.days[weekdayIndex(TODAY)]):prefs.days[weekdayIndex(TODAY)];p.style.setProperty('--tx',`${Math.cos(a)*35}px`);p.style.setProperty('--ty',`${Math.sin(a)*35}px`);layer.append(p);window.setTimeout(()=>p.remove(),400);}}
+function updatePaletteMarks(){
+  document.querySelectorAll('[data-accent-swatch]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.color===prefs.accent)));
+  document.querySelectorAll('[data-day]').forEach(b=>b.setAttribute('aria-pressed',String(prefs.days[Number(b.dataset.day)]===b.dataset.color)));
+  document.querySelectorAll('[data-preview-day]').forEach(el=>el.style.background=prefs.days[Number(el.dataset.previewDay)]);
+  document.querySelectorAll('[data-action="theme"]').forEach(b=>b.classList.toggle('active',b.dataset.value===prefs.theme));
+  document.querySelectorAll('[data-action="preset-palette"]').forEach(b=>{const p=PRESETS[b.dataset.name];b.setAttribute('aria-pressed',String(prefs.accent===p.accent&&prefs.days.every((c,i)=>c===p.days[i])));});
+}
+function navigate(phoneId,screen){phoneScreens[phoneId]=screen;phoneSheets[phoneId]=null;rerenderPhone(phoneId);}
+function openGoal(phoneId,goalId=null,level='week'){setSheet(phoneId,'goal',{goalId,level});}
+function openGoalsShortcut(phoneId){const el=board.querySelector(`[data-phone-card="${phoneId}"] [data-goals-block]`);if(el){el.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});toast('Переход к блоку «Цели».');}else{navigate(phoneId,'diary');window.setTimeout(()=>board.querySelector(`[data-phone-card="${phoneId}"] [data-goals-block]`)?.scrollIntoView({behavior:'smooth'}),30);}}
+function openPlanner(phoneId){plannerChoice=0;plannerCandidate=plannerSuggestions()[0];plannerCustomVisible=false;setSheet(phoneId,'planner',{candidate:plannerCandidate});}
+function updateSheetData(phoneId,patch){phoneSheetData[phoneId]={...(phoneSheetData[phoneId]||{}),...patch};rerenderPhone(phoneId);}
+function doPlannerAccept(phoneId,candidate){
+  const protectedPlan=state.tomorrowPlan&&(state.tomorrowPlan.plannedBy==='planner'||state.tomorrowPlan.closed);
+  if(protectedPlan){updateSheetData(phoneId,{candidate,step:'replace'});return;}
+  saveTomorrowPlan(candidate,false);closeSheet(phoneId);toast('План на завтра принят.');
+}
+function saveTomorrowPlan(candidate,merge){
+  const carry=state.tasks.filter(t=>!t.done&&t.goalId&&state.goals.some(g=>g.id===t.goalId&&g.level==='week'&&g.active)).map(t=>({title:t.title,area:t.area,priority:t.priority,estimateMin:t.estimateMin,done:false}));
+  const proposed={title:candidate.title,area:candidate.area,priority:candidate.priority,estimateMin:candidate.estimateMin,done:false};
+  const tasks=merge?[...(state.tomorrowPlan?.tasks||[]),proposed,...carry]:[proposed,...carry];
+  state.tomorrowPlan={plannedBy:'planner',closed:false,tasks,updatedAt:new Date().toISOString()};
+}
+function finishPlannerReplace(phoneId,merge=false){const data=phoneSheetData[phoneId]||{};saveTomorrowPlan(data.candidate||plannerCandidate,merge);closeSheet(phoneId);toast(merge?'Планы объединены.':'План на завтра заменён.');}
+function chooseImport(phoneId){const input=document.getElementById('import-file');input.dataset.phone=phoneId;input.value='';input.click();}
+function downloadJson(filename,object){const blob=new Blob([JSON.stringify(object,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1500);return true;}
+function exportState(){const payload={schemaVersion:2,exportedAt:new Date().toISOString(),state:{tasks:state.tasks,goals:state.goals,xpEvents:state.xpEvents,rewards:state.rewards,checkin:state.checkin,tomorrowPlan:state.tomorrowPlan,startedOn:state.startedOn}};downloadJson('focus-demo-backup.json',payload);toast('Демо JSON экспортирован.');}
+async function importFinalReplace(phoneId){
+  if(!importFile){toast('Файл импорта не выбран.');return;}
+  const backup={schemaVersion:2,exportedAt:new Date().toISOString(),state:structuredCloneSafe(state)};
+  try{
+    const snapshotOk=downloadJson(`focus-demo-snapshot-${TODAY}.json`,backup);
+    if(!snapshotOk)throw new Error('snapshot unavailable');
+    const raw=await importFile.text();const parsed=JSON.parse(raw);const incoming=parsed.state||parsed;
+    if(!incoming||!Array.isArray(incoming.tasks)||!Array.isArray(incoming.goals)||!Array.isArray(incoming.xpEvents))throw new Error('invalid backup');
+    state.tasks=incoming.tasks;state.goals=incoming.goals;state.xpEvents=incoming.xpEvents;state.rewards=Array.isArray(incoming.rewards)?incoming.rewards:[];state.checkin=incoming.checkin||null;state.tomorrowPlan=incoming.tomorrowPlan||null;
+    closeSheet(phoneId);renderAll();toast('Импорт выполнен после snapshot.');
+  }catch(error){toast(`Импорт отменён: ${error.message}`);}
+}
+function structuredCloneSafe(value){return JSON.parse(JSON.stringify(value));}
+function importMerge(phoneId){
+  if(!importFile){toast('Файл импорта не выбран.');return;}
+  importFile.text().then(raw=>{
+    const parsed=JSON.parse(raw),incoming=parsed.state||parsed;
+    const ids=new Set(state.xpEvents.map(e=>e.id));(incoming.xpEvents||[]).forEach(e=>{if(!ids.has(e.id))state.xpEvents.push(e);});
+    const goalIds=new Set(state.goals.map(g=>g.id));(incoming.goals||[]).forEach(g=>{if(!goalIds.has(g.id))state.goals.push(g);});
+    toast('Импортированные записи объединены.');closeSheet(phoneId);
+  }).catch(()=>toast('Не удалось прочитать JSON.'));
+}
+function handleClick(event){
+  const button=event.target.closest('[data-action]');if(!button)return;
+  const action=button.dataset.action;const phoneId=button.dataset.phone||button.closest('[data-phone-card]')?.dataset.phone||'p2';
+  if(action==='navigate'){navigate(phoneId,button.dataset.screen);return;}
+  if(action==='onboarding-add'){onboardingGoals.push({title:'',area:'study',priority:3,estimateMin:30,firstStep:''});rerenderPhone('p1');return;}
+  if(action==='remove-onboarding-goal'){onboardingGoals.splice(Number(button.dataset.index),1);rerenderPhone('p1');return;}
+  if(action==='onboarding-finish'){const valid=onboardingGoals.filter(g=>g.title.trim());if(!valid.length){toast('Добавь хотя бы одну цель.');return;}state.goals.push(...valid.map(g=>({id:makeId('goal'),level:'global',title:g.title,area:g.area,priority:Number(g.priority),estimateMin:Number(g.estimateMin),horizon:shiftDate(TODAY,180),parentId:null,active:true,steps:g.firstStep?[g.firstStep]:[]})));phoneScreens.p1='diary';rerenderPhone('p1');toast('Онбординг завершён.');return;}
+  if(action==='preset-time'){const target=document.getElementById(button.dataset.target);if(target){target.value=button.dataset.value;target.dispatchEvent(new Event('input',{bubbles:true}));target.dispatchEvent(new Event('change',{bubbles:true}));}return;}
+  if(action==='goals-shortcut'){openGoalsShortcut(phoneId);return;}
+  if(action==='open-sheet'){const kind=button.dataset.kind;if(kind==='planner')openPlanner(phoneId);else setSheet(phoneId,kind);return;}
+  if(action==='close-sheet'){closeSheet(phoneId);return;}
+  if(action==='toggle-task'){
+    const task=state.tasks.find(t=>t.id===button.dataset.id);if(!task||state.closed)return;const was=task.done;const rect=button.getBoundingClientRect();task.done=!task.done;
+    if(!was){appendEarn(`task:${TODAY}:${task.id}:done`,moneylessXP[task.priority],task.title,'task');appendEarn(`day:${TODAY}:active`,10,'Активный день','day');burstAt(rect);}
+    renderAll();if(!was)toast(`+${moneylessXP[task.priority]} XP · ${task.title}`);return;
+  }
+  if(action==='close-day'){
+    if(state.closed){toast('День уже закрыт.');return;}state.closed=true;
+    if(state.tasks.length&&state.tasks.every(t=>t.done))appendEarn(`day:${TODAY}:perfect`,20,'Идеальный день','perfect');
+    toast(state.tasks.length&&state.tasks.every(t=>t.done)?'День закрыт · +20 XP perfect':'День закрыт.');renderAll();return;
+  }
+  if(action==='open-goal'){openGoal(phoneId,null,button.dataset.level||'week');return;}
+  if(action==='edit-goal'){openGoal(phoneId,button.dataset.id);return;}
+  if(action==='pause-goal'){const goal=state.goals.find(g=>g.id===button.dataset.id);if(goal){goal.active=!goal.active;renderAll();toast(goal.active?'Цель возобновлена.':'Цель на паузе.');}return;}
+  if(action==='journal-date'){const next=shiftDate(journalDate,Number(button.dataset.delta));if(next>TODAY){toast('Будущая дата не открывается в Журнале.');return;}journalDate=next;rerenderPhone(phoneId);return;}
+  if(action==='stats-period'){state.statsPeriod=Number(button.dataset.value);rerenderPhone(phoneId);return;}
+  if(action==='use-freeze'){if(state.freezeUsed){toast('Freeze на этой неделе уже использован.');return;}state.freezeUsed=true;state.freezeDays[TODAY]=true;state.tasks=state.tasks.filter(t=>t.done);state.closed=true;renderAll();toast('Freeze применён: стрик сохранён, XP не начислен.');return;}
+  if(action==='timer-toggle'){toggleTimer();renderAll();return;}
+  if(action==='timer-reset'){timer.running=false;timer.endAt=null;timer.phase='focus';timer.remainingMs=25*60*1000;renderAll();return;}
+  if(action==='theme'){prefs.theme=button.dataset.value;applyTheme();updatePaletteMarks();rerenderPhone(phoneId);return;}
+  if(action==='accent-swatch'){prefs.accent=button.dataset.color;applyPaletteVars();savePrefs();updatePaletteMarks();return;}
+  if(action==='day-swatch'){prefs.days[Number(button.dataset.day)]=button.dataset.color;applyPaletteVars();savePrefs();updatePaletteMarks();return;}
+  if(action==='preset-palette'){const preset=PRESETS[button.dataset.name];prefs.accent=preset.accent;prefs.days=preset.days.slice();applyTheme();updatePaletteMarks();return;}
+  if(action==='planner-other'){plannerChoice=(plannerChoice+1)%plannerSuggestions().length;plannerCandidate=plannerSuggestions()[plannerChoice];updateSheetData(phoneId,{candidate:plannerCandidate});return;}
+  if(action==='planner-custom-toggle'){plannerCustomVisible=!plannerCustomVisible;updateSheetData(phoneId,{candidate:plannerCandidate});return;}
+  if(action==='planner-accept'){const data=phoneSheetData[phoneId]||{};doPlannerAccept(phoneId,data.candidate||plannerCandidate);return;}
+  if(action==='planner-replace-confirm'){finishPlannerReplace(phoneId,false);return;}
+  if(action==='planner-merge'){finishPlannerReplace(phoneId,true);return;}
+  if(action==='import-prepare-replace'){updateSheetData(phoneId,{step:2});return;}
+  if(action==='import-back'){updateSheetData(phoneId,{step:1});return;}
+  if(action==='import-final-replace'){importFinalReplace(phoneId);return;}
+  if(action==='import-merge'){importMerge(phoneId);return;}
+  if(action==='edit-reward'){setSheet(phoneId,'reward',{rewardId:button.dataset.id});return;}
+  if(action==='buy-reward'){
+    const reward=state.rewards.find(r=>r.id===button.dataset.id&&r.active);if(!reward){toast('Награда недоступна.');return;}
+    if(reward.cost>xpBalance()){toast('Недостаточно XP.');return;}
+    if(appendSpend(reward)){renderAll();toast(`Покупка: ${reward.title} · −${reward.cost} XP. Награда остаётся активной.`);}return;
+  }
+  if(action==='export-data'){exportState();return;}
+  if(action==='choose-import'){chooseImport(phoneId);return;}
+}
+function toggleTimer(){
+  if(timer.running){timer.remainingMs=timerRemaining();timer.running=false;timer.endAt=null;stopTimerTick();return;}
+  if(timer.phase==='focus'&&timer.pomosToday>=4){toast('Лимит четырёх focus-сессий на сегодня достигнут.');return;}
+  if(timer.remainingMs<=0)timer.remainingMs=(timer.phase==='focus'?25:5)*60000;
+  timer.running=true;timer.endAt=Date.now()+timer.remainingMs;startTimerTick();
+}
+function startTimerTick(){stopTimerTick();timerInterval=window.setInterval(()=>{
+  if(!timer.running)return;const left=timerRemaining();const total=(timer.phase==='focus'?25:5)*60000;const activeCard=document.querySelector('[data-phone-card="p6"]');const activeTime=activeCard?.querySelector('[data-timer-time]');if(activeTime)activeTime.textContent=`${String(Math.floor(Math.ceil(left/1000)/60)).padStart(2,'0')}:${String(Math.ceil(left/1000)%60).padStart(2,'0')}`;const ring=activeCard?.querySelector('.timer-ring .value');if(ring)ring.style.strokeDashoffset=String(2*Math.PI*96*(1-left/total));
+  if(left<=0){timer.running=false;timer.endAt=null;stopTimerTick();if(timer.phase==='focus'){timer.pomosToday+=1;appendEarn(`pomo:${TODAY}:${timer.pomosToday}:complete`,5,'Pomodoro завершён','pomodoro');timer.phase='break';timer.remainingMs=5*60000;toast('Фокус завершён · +5 XP. Перерыв 5 минут.');}else{timer.phase='focus';timer.remainingMs=25*60000;toast('Перерыв завершён. Готов к следующему фокусу.');}renderAll();}
+},500);}
+function stopTimerTick(){if(timerInterval!==null){window.clearInterval(timerInterval);timerInterval=null;}}
+function handleSubmit(event){
+  const form=event.target.closest('form[data-form]');if(!form)return;event.preventDefault();const fd=new FormData(form);const phoneId=form.closest('[data-phone-card]')?.dataset.phone||'p2';
+  if(form.dataset.form==='checkin'){state.checkin={energy:Number(fd.get('energy')),mood:Number(fd.get('mood')),note:String(fd.get('note')||''),savedAt:new Date().toISOString()};renderAll();toast('Чек-ин сохранён.');return;}
+  if(form.dataset.form==='goal'){
+    const level=String(fd.get('level'));let parentId=String(fd.get('parentId')||'');const validParentLevel=level==='week'?'month':level==='month'?'global':null;
+    const parent=state.goals.find(g=>g.id===parentId);if(!validParentLevel||!parent||parent.level!==validParentLevel)parentId='';
+    const payload={level,title:String(fd.get('title')).trim(),area:String(fd.get('area')),priority:Number(fd.get('priority')),estimateMin:clampEstimate(fd.get('estimateMin')||document.getElementById(`goal-estimate-${phoneId}`)?.value),horizon:String(fd.get('horizon')||''),parentId,active:true,steps:String(fd.get('steps')||'').split('\n').map(s=>s.trim()).filter(Boolean)};
+    const id=form.dataset.goalId;const existing=state.goals.find(g=>g.id===id);
+    if(existing)Object.assign(existing,payload);else state.goals.push({id:makeId('goal'),...payload});
+    closeSheet(phoneId);renderAll();toast('Цель сохранена.');return;
+  }
+  if(form.dataset.form==='planner-custom'){
+    plannerCandidate={title:String(fd.get('title')).trim(),area:String(fd.get('area')),priority:Number(fd.get('priority')),estimateMin:clampEstimate(fd.get('estimateMin')||document.getElementById(`planner-estimate-${phoneId}`)?.value),custom:true};
+    plannerCustomVisible=false;updateSheetData(phoneId,{candidate:plannerCandidate,custom:false});doPlannerAccept(phoneId,plannerCandidate);return;
+  }
+  if(form.dataset.form==='reward'){
+    const rewardId=form.dataset.rewardId;const existing=state.rewards.find(r=>r.id===rewardId);const active=state.rewards.filter(r=>r.active).length;if(!existing&&active>=5){toast('Лимит пяти активных наград достигнут.');return;}
+    if(existing){existing.title=String(fd.get('title')).trim();existing.cost=Math.max(1,Number(fd.get('cost')));existing.active=true;}else state.rewards.push({id:makeId('reward'),title:String(fd.get('title')).trim(),cost:Math.max(1,Number(fd.get('cost'))),active:true});closeSheet(phoneId);renderAll();toast(existing?'Награда обновлена.':'Награда добавлена.');return;
+  }
+}
+function clampEstimate(value){return Math.max(5,Math.min(600,Math.round(Number(value)/5)*5||30));}
+function handleChange(event){
+  const field=event.target;
+  if(field.matches('[data-on-field]')){const i=Number(field.dataset.index);if(onboardingGoals[i])onboardingGoals[i][field.dataset.onField]=field.dataset.onField==='priority'?Number(field.value):field.value;return;}
+  if(field.matches('[data-on-index]')){const i=Number(field.dataset.onIndex);if(onboardingGoals[i])onboardingGoals[i].estimateMin=clampEstimate(field.value);return;}
+  if(field.matches('[data-goal-level]')){
+    const form=field.closest('form');const parent=form.querySelector('[data-goal-parent]');const level=field.value;const allowed=level==='week'?'month':level==='month'?'global':null;
+    const options=allowed?state.goals.filter(g=>g.level===allowed):[];parent.innerHTML=`<option value="">Без родителя</option>${options.map(g=>`<option value="${g.id}">${esc(g.title)}</option>`).join('')}`;parent.value='';return;
+  }
+  if(field.matches('input[type="range"][name]')){const out=field.closest('.field')?.querySelector(`[data-range-value="${field.name}"]`);if(out)out.textContent=field.value;}
+}
+board.addEventListener('click',handleClick);
+board.addEventListener('submit',handleSubmit);
+board.addEventListener('input',event=>{if(event.target.matches('input[type="range"][name]')){const out=event.target.closest('.field')?.querySelector(`[data-range-value="${event.target.name}"]`);if(out)out.textContent=event.target.value;}});
+board.addEventListener('change',handleChange);
+board.addEventListener('click',event=>{
+  const backdrop=event.target.closest('[data-sheet-backdrop]');
+  if(backdrop&&event.target===backdrop){
+    const phoneId=backdrop.dataset.sheetBackdrop;const kind=phoneSheets[phoneId];
+    const canDismiss=kind==='palette'||(kind==='planner'&&!plannerCustomVisible);
+    if(canDismiss)closeSheet(phoneId);else toast('Закройте шторку кнопкой ×, чтобы не потерять ввод.');
+  }
+});
+document.addEventListener('change',event=>{
+  if(event.target.id==='import-file'){
+    const file=event.target.files?.[0];if(file){importFile=file;setSheet(event.target.dataset.phone||'p7','import-confirm',{step:1});}
+  }
+});
+renderAll();
+
+// Prototype-only sanity checks for rules with known audit regressions.
+console.assert(countDirectionChanges([1,2,3,4,5,6,7])===0,'monotonic increase is not a wave');
+console.assert(countDirectionChanges([1,3,1,4,2,5,1])>=3,'alternating direction qualifies as wave');
+console.assert(radarValues().filter(v=>v!==null).length===5,'radar demo contains nullable axis');
+console.assert(state.rewards.every(reward=>reward.active),'repeatable rewards remain active after purchase');
+</script>
+</body>
+</html>
