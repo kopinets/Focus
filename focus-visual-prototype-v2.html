@@ -1,0 +1,2075 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0F1214">
+  <title>FOCUS — визуальный прототип v2</title>
+  <script>
+    (function () {
+      'use strict';
+
+      var validThemes = ['dark', 'light', 'auto'];
+      var preference = 'auto';
+      var media = window.matchMedia('(prefers-color-scheme: dark)');
+
+      try {
+        var saved = window.localStorage.getItem('focus-theme');
+        if (validThemes.indexOf(saved) !== -1) {
+          preference = saved;
+        } else {
+          window.localStorage.setItem('focus-theme', 'auto');
+        }
+      } catch (error) {
+        preference = 'auto';
+      }
+
+      var controller = {
+        preference: preference,
+        media: media,
+        apply: function () {
+          var effective = this.preference === 'auto'
+            ? (this.media.matches ? 'dark' : 'light')
+            : this.preference;
+          document.documentElement.setAttribute('data-theme', effective);
+          var themeMeta = document.querySelector('meta[name="theme-color"]');
+          if (themeMeta) themeMeta.setAttribute('content', effective === 'dark' ? '#0F1214' : '#F4F6F7');
+        },
+        set: function (nextPreference) {
+          if (validThemes.indexOf(nextPreference) === -1) return false;
+          this.preference = nextPreference;
+          var persisted = true;
+          try {
+            window.localStorage.setItem('focus-theme', nextPreference);
+          } catch (error) {
+            persisted = false;
+          }
+          this.apply();
+          return persisted;
+        }
+      };
+
+      window.__focusThemeController = controller;
+      controller.apply();
+
+      var onSystemThemeChange = function () {
+        if (controller.preference === 'auto') {
+          controller.apply();
+          if (typeof window.__focusRefreshTheme === 'function') window.__focusRefreshTheme();
+        }
+      };
+      if (typeof media.addEventListener === 'function') {
+        media.addEventListener('change', onSystemThemeChange);
+      } else if (typeof media.addListener === 'function') {
+        media.addListener(onSystemThemeChange);
+      }
+    })();
+  </script>
+  <style>
+    :root {
+      --bg: #0F1214;
+      --card: #1A1E21;
+      --card-2: #23282B;
+      --text: #F5F7F8;
+      --muted: #9AA3A8;
+      --line: rgba(255,255,255,.08);
+      --accent: #2EE6A8;
+      --accent-ink: #0F1214;
+      --accent-strong: #177354;
+      --accent-strong-fallback: #177354;
+      --accent-tint-fallback: rgba(46,230,168,.12);
+      --accent-tint: var(--accent-tint-fallback);
+      --primary-bg: var(--accent);
+      --primary-text: #0F1214;
+      --neutral: #2A2E31;
+      --neutral-track: #262B2E;
+      --freeze: #FFC453;
+      --freeze-text: #FFC453;
+      --freeze-bg: rgba(255,196,83,.08);
+      --toast-bg: #F5F7F8;
+      --toast-text: #15191B;
+      --muted-on-neutral: #9AA3A8;
+      --day-1: #2EE6A8;
+      --day-2: #4DA3FF;
+      --day-3: #A78BFA;
+      --day-4: #FFC453;
+      --day-5: #FF7A6B;
+      --day-6: #F472B6;
+      --day-7: #A3E635;
+      --day-1-strong-fallback: #177354;
+      --day-2-strong-fallback: #265280;
+      --day-3-strong-fallback: #54467D;
+      --day-4-strong-fallback: #80622A;
+      --day-5-strong-fallback: #803D36;
+      --day-6-strong-fallback: #7A395B;
+      --day-7-strong-fallback: #52731A;
+      --day-8-strong-fallback: #2E605F;
+      --day-9-strong-fallback: #73502E;
+      --day-10-strong-fallback: #626669;
+      --day-1-strong: var(--day-1-strong-fallback);
+      --day-2-strong: var(--day-2-strong-fallback);
+      --day-3-strong: var(--day-3-strong-fallback);
+      --day-4-strong: var(--day-4-strong-fallback);
+      --day-5-strong: var(--day-5-strong-fallback);
+      --day-6-strong: var(--day-6-strong-fallback);
+      --day-7-strong: var(--day-7-strong-fallback);
+      --radius-card: 24px;
+      --radius-inset: 16px;
+      --radius-control: 14px;
+      --radius-pill: 999px;
+      --burst-size: 6px;
+      --burst-distance: 42px;
+      --burst-duration: 400ms;
+      --burst-cleanup-ms: 450;
+      --pomodoro-dot-size: 12px;
+      --week-strip-height: 6px;
+      color-scheme: dark;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+
+    [data-theme="light"] {
+      --bg: #F4F6F7;
+      --card: #FFFFFF;
+      --card-2: #EEF1F2;
+      --text: #101314;
+      --muted: #667075;
+      --muted-on-neutral: #5C666B;
+      --line: rgba(16,19,20,.08);
+      --primary-bg: #15181A;
+      --primary-text: #FFFFFF;
+      --neutral: #E4E8EA;
+      --neutral-track: #E3E7E9;
+      --freeze: #B67D18;
+      --freeze-text: #7F5811;
+      --freeze-bg: rgba(182,125,24,.10);
+      --toast-bg: #15191A;
+      --toast-text: #F5F7F8;
+      --accent-tint: var(--accent-tint-fallback);
+      color-scheme: light;
+    }
+
+    @supports (color: color-mix(in srgb, #000000 50%, #FFFFFF)) {
+      [data-theme="light"] {
+        --accent-strong: color-mix(in srgb, var(--accent) 50%, #000000);
+        --accent-tint: color-mix(in srgb, var(--accent) 12%, #FFFFFF);
+        --day-1-strong: color-mix(in srgb, var(--day-1) 50%, #000000);
+        --day-2-strong: color-mix(in srgb, var(--day-2) 50%, #000000);
+        --day-3-strong: color-mix(in srgb, var(--day-3) 50%, #000000);
+        --day-4-strong: color-mix(in srgb, var(--day-4) 50%, #000000);
+        --day-5-strong: color-mix(in srgb, var(--day-5) 50%, #000000);
+        --day-6-strong: color-mix(in srgb, var(--day-6) 50%, #000000);
+        --day-7-strong: color-mix(in srgb, var(--day-7) 50%, #000000);
+      }
+    }
+
+    @supports not (color: color-mix(in srgb, #000000 50%, #FFFFFF)) {
+      [data-theme="light"] {
+        --accent-strong: var(--accent-strong-fallback);
+        --day-1-strong: var(--day-1-strong-fallback);
+        --day-2-strong: var(--day-2-strong-fallback);
+        --day-3-strong: var(--day-3-strong-fallback);
+        --day-4-strong: var(--day-4-strong-fallback);
+        --day-5-strong: var(--day-5-strong-fallback);
+        --day-6-strong: var(--day-6-strong-fallback);
+        --day-7-strong: var(--day-7-strong-fallback);
+      }
+    }
+
+    * { box-sizing: border-box; }
+    html { background: var(--bg); scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    button, input, textarea { font: inherit; }
+    button { color: inherit; }
+    button:focus-visible, input:focus-visible, textarea:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+    button:disabled { opacity: .45; cursor: default; }
+    svg { display: block; }
+    .icon { width: 20px; height: 20px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+
+    .page-head {
+      max-width: 1720px;
+      margin: 0 auto;
+      padding: 32px 32px 16px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .page-brand { display: flex; flex-direction: column; gap: 2px; }
+    .page-brand strong { font-size: 21px; line-height: 1.1; font-weight: 800; letter-spacing: -.04em; }
+    .page-brand span { color: var(--muted); font-size: 12px; }
+    .page-note { color: var(--muted); font-size: 12px; text-align: right; }
+    .screen-tabs-wrap {
+      max-width: 1720px;
+      margin: 0 auto;
+      padding: 0 32px 24px;
+    }
+    .screen-tabs {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 4px 2px 8px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--card-2) transparent;
+    }
+    .screen-tab {
+      min-height: 44px;
+      padding: 0 16px;
+      border: 0;
+      border-radius: var(--radius-pill);
+      background: var(--card);
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 650;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background .16s ease, color .16s ease;
+    }
+    .screen-tab[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+    [data-theme="light"] .screen-tab[aria-pressed="true"] {
+      background: var(--accent-tint);
+      color: var(--accent-strong);
+      box-shadow: inset 0 0 0 1px var(--accent-strong);
+    }
+    .palette-jump {
+      min-height: 44px;
+      padding: 0 16px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-pill);
+      background: transparent;
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .device-grid {
+      width: 100%;
+      max-width: 1720px;
+      margin: 0 auto;
+      padding: 0 28px 44px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, 390px);
+      justify-content: center;
+      align-items: start;
+      gap: 32px 24px;
+    }
+    .device-card { width: 390px; display: flex; flex-direction: column; gap: 8px; }
+    .device-caption {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 8px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .device-caption strong { color: var(--text); font-size: 13px; font-weight: 700; }
+    .device-caption span { font-variant-numeric: tabular-nums; }
+
+    .phone {
+      position: relative;
+      width: 390px;
+      height: 844px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 34px;
+      background: var(--bg);
+      color: var(--text);
+      isolation: isolate;
+    }
+    .phone-status {
+      height: 34px;
+      padding: 7px 22px 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: var(--text);
+      font-size: 11px;
+      line-height: 1;
+      font-weight: 700;
+      letter-spacing: .01em;
+    }
+    .status-right { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+    .signal { height: 12px; display: flex; align-items: flex-end; gap: 2px; }
+    .signal i { display: block; width: 3px; border-radius: 2px; background: var(--text); }
+    .signal i:nth-child(1) { height: 4px; }
+    .signal i:nth-child(2) { height: 6px; }
+    .signal i:nth-child(3) { height: 8px; }
+    .signal i:nth-child(4) { height: 11px; }
+    .battery { position: relative; width: 20px; height: 10px; border: 1.3px solid var(--text); border-radius: 3px; }
+    .battery::before { content: ""; position: absolute; inset: 2px 4px 2px 2px; border-radius: 1px; background: var(--text); }
+    .battery::after { content: ""; position: absolute; right: -3px; top: 2.5px; width: 2px; height: 4px; border-radius: 0 2px 2px 0; background: var(--text); }
+    .screen-body {
+      position: relative;
+      height: 736px;
+      overflow-x: hidden;
+      overflow-y: auto;
+      padding: 16px 20px 24px;
+      scrollbar-width: none;
+    }
+    .screen-body::-webkit-scrollbar { display: none; }
+    .device-card[data-device="onboarding"] .bottom-nav { display: none; }
+    .bottom-nav {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 74px;
+      padding: 8px 8px max(8px, env(safe-area-inset-bottom));
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      align-items: center;
+      background: rgba(15,18,20,.98);
+      border-top: 1px solid var(--line);
+      z-index: 4;
+    }
+    .nav-item {
+      min-width: 0;
+      min-height: 54px;
+      padding: 4px 0 3px;
+      border: 0;
+      border-radius: 13px;
+      background: transparent;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 2px;
+      cursor: pointer;
+    }
+    .nav-item .icon { width: 20px; height: 20px; }
+    .nav-item span { font-size: 9px; line-height: 1.25; white-space: nowrap; }
+    .nav-item[aria-current="page"] { color: var(--accent); }
+    .nav-item[aria-current="page"] span { font-weight: 750; }
+
+    .screen-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 16px; }
+    .screen-heading h1 { margin: 0; font-size: 25px; line-height: 1.14; letter-spacing: -.045em; font-weight: 800; }
+    .screen-heading .date-title { font-size: 22px; }
+    .icon-button {
+      width: 44px;
+      height: 44px;
+      border: 0;
+      border-radius: 50%;
+      background: var(--card);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text);
+      cursor: pointer;
+      flex: 0 0 auto;
+    }
+    .icon-button .icon { width: 21px; height: 21px; }
+    .card {
+      background: var(--card);
+      border-radius: var(--radius-card);
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+    .inset { background: var(--card-2); border-radius: var(--radius-inset); }
+    .eyebrow { color: var(--muted); font-size: 11px; font-weight: 650; letter-spacing: .02em; }
+    .section-title { margin: 0 0 12px; font-size: 16px; line-height: 1.25; font-weight: 800; letter-spacing: -.02em; }
+    .muted { color: var(--muted); }
+    .small { font-size: 11px; line-height: 1.45; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .primary-button, .secondary-button, .ghost-button {
+      min-height: 48px;
+      width: 100%;
+      padding: 0 16px;
+      border: 0;
+      border-radius: var(--radius-control);
+      font-weight: 750;
+      font-size: 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .primary-button { background: var(--primary-bg); color: var(--primary-text); }
+    .secondary-button { background: var(--card-2); color: var(--text); }
+    .ghost-button { background: transparent; color: var(--muted); }
+    .button-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+    .button-row .primary-button, .button-row .secondary-button { padding: 0 9px; font-size: 13px; }
+    .pill {
+      min-height: 34px;
+      padding: 0 12px;
+      border-radius: var(--radius-pill);
+      background: var(--card-2);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text);
+      font-weight: 700;
+    }
+    .pill .icon { width: 15px; height: 15px; }
+    .day-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: -4px 0 16px; }
+
+    /* 01. Онбординг */
+    .onboarding-title { max-width: 290px; margin: 4px 0 16px; font-size: 30px; line-height: 1.08; letter-spacing: -.055em; font-weight: 800; }
+    .onboarding-points { display: grid; gap: 8px; margin-bottom: 16px; }
+    .onboarding-point { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+    .check-bullet { width: 23px; height: 23px; border-radius: 50%; background: rgba(46,230,168,.14); color: var(--accent); display: inline-flex; align-items: center; justify-content: center; }
+    .check-bullet .icon { width: 15px; height: 15px; }
+    .goal-field { display: block; padding: 12px 16px; margin-bottom: 8px; background: var(--card); border-radius: var(--radius-inset); }
+    .goal-field label { display: block; margin-bottom: 4px; font-size: 12px; color: var(--muted); font-weight: 650; }
+    .goal-field input { width: 100%; border: 0; outline: 0; background: transparent; color: var(--text); font-size: 14px; font-weight: 650; padding: 2px 0; }
+    .goal-field input::placeholder { color: #B5BDC1; opacity: .8; }
+    .onboarding-foot { margin: 12px 0 0; color: var(--muted); font-size: 11px; }
+
+    /* 02. День */
+    .day-overview { display: flex; align-items: center; gap: 17px; min-height: 132px; padding: 17px 18px; margin-bottom: 16px; }
+    .progress-ring { position: relative; width: 104px; height: 104px; flex: 0 0 104px; }
+    .progress-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+    .progress-ring circle { fill: none; stroke-width: 9; }
+    .progress-ring .track { stroke: var(--neutral-track); }
+    .progress-ring .value { stroke: var(--day-5); stroke-linecap: round; transition: stroke-dasharray .22s ease; }
+    .ring-center { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+    .ring-center strong { font-size: 24px; line-height: 1; font-weight: 800; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+    .ring-center span { margin-top: 4px; font-size: 10px; color: var(--muted); }
+    .overview-copy { min-width: 0; }
+    .overview-copy strong { display: block; font-size: 16px; font-weight: 800; margin-bottom: 4px; }
+    .overview-copy p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
+    .task-list-title { display: flex; align-items: center; justify-content: space-between; margin: 0 0 8px; }
+    .task-list-title h2 { margin: 0; font-size: 16px; font-weight: 800; }
+    .task-list-title span { color: var(--muted); font-size: 11px; }
+    .task-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 80px;
+      padding: 12px 16px;
+      margin-bottom: 8px;
+      border-radius: var(--radius-inset);
+      background: var(--card);
+    }
+    .task-toggle {
+      width: 44px;
+      height: 44px;
+      border: 0;
+      padding: 0;
+      background: transparent;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      flex: 0 0 44px;
+    }
+    .task-box {
+      width: 26px;
+      height: 26px;
+      border: 1.7px solid var(--muted);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #0F1214;
+      transition: background .16s ease, border-color .16s ease;
+    }
+    .task-box .icon { width: 17px; height: 17px; opacity: 0; }
+    .task-toggle[aria-pressed="true"] .task-box { border-color: var(--task-color); background: var(--task-color); }
+    .task-toggle[aria-pressed="true"] .task-box .icon { opacity: 1; }
+    .task-copy { min-width: 0; flex: 1; }
+    .task-copy strong { display: block; font-size: 14px; line-height: 1.35; font-weight: 750; }
+    .task-status { width: fit-content; max-width: 100%; display: flex; align-items: center; gap: 4px; margin-top: 4px; padding: 4px 8px; border-radius: var(--radius-pill); background: #2A2E31; color: var(--muted); font-size: 10.5px; line-height: 1.3; }
+    .task-status .icon { width: 13px; height: 13px; }
+    .task-status.is-done { color: var(--task-color); background: rgba(255,255,255,.07); font-weight: 700; }
+    .day-actions { display: grid; gap: 8px; margin-top: 12px; }
+
+    /* 03. Журнал */
+    .date-switcher { min-height: 44px; padding: 0 4px; margin-bottom: 12px; border-radius: var(--radius-pill); background: var(--card); display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; }
+    .date-switcher button { height: 44px; width: 44px; border: 0; background: transparent; border-radius: 50%; display: grid; place-items: center; color: var(--text); cursor: pointer; }
+    .date-switcher button:disabled { opacity: .25; }
+    .date-switcher strong { text-align: center; font-size: 13px; font-weight: 750; }
+    .journal-summary { padding: 16px; margin-bottom: 12px; }
+    .journal-summary-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; }
+    .journal-percent { font-size: 45px; font-weight: 800; letter-spacing: -.06em; line-height: .95; font-variant-numeric: tabular-nums; }
+    .journal-percent span { font-size: 19px; letter-spacing: -.02em; }
+    .journal-counts { display: flex; gap: 8px; }
+    .count-tile { flex: 1; background: var(--card-2); border-radius: 12px; padding: 8px 12px; }
+    .count-tile strong { display: block; font-size: 20px; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .count-tile span { color: var(--muted); font-size: 10px; }
+    .read-task-list { margin-top: 16px; display: grid; gap: 8px; }
+    .read-task { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; background: var(--card-2); border-radius: 12px; }
+    .read-task span:first-child { font-size: 11px; }
+    .status-pill { min-height: 28px; padding: 0 8px; border-radius: var(--radius-pill); display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-size: 10px; font-weight: 750; }
+    .status-pill .icon { width: 12px; height: 12px; }
+    .status-pill.done { color: var(--text); background: rgba(255,255,255,.08); }
+    .status-pill.pending { color: var(--muted); background: #2A2E31; }
+    .chart-card { padding: 16px;  margin-bottom: 12px; }
+    .chart-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .chart-head h2 { margin: 0; font-size: 15px; font-weight: 800; }
+    .chart-bars { height: 142px; display: grid; grid-template-columns: repeat(7, 1fr); align-items: end; gap: 8px; padding: 0 4px; border-bottom: 1px solid var(--line); }
+    .chart-col { height: 100%; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; }
+    .chart-count { height: 15px; color: var(--muted); font-size: 10px; font-weight: 750; font-variant-numeric: tabular-nums; }
+    .chart-bar-track { width: 22px; height: 105px; display: flex; align-items: flex-end; justify-content: center; }
+    .chart-bar { width: 22px; min-height: 5px; border-radius: 7px 7px 2px 2px; transition: height .2s ease; }
+    .chart-label { height: 18px; color: var(--muted); font-size: 10px; }
+    .no-data { padding: 12px; margin-top: 8px; border-radius: 12px; background: var(--card-2); color: var(--muted); font-size: 11px; }
+
+    /* 04. Стрик */
+    .streak-hero { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; padding: 16px; }
+    .streak-flame { width: 64px; height: 64px; border-radius: 20px; background: var(--card-2); display: grid; place-items: center; color: var(--accent); }
+    .streak-flame .icon { width: 34px; height: 34px; }
+    .streak-number { font-size: 54px; line-height: .95; font-weight: 800; letter-spacing: -.06em; font-variant-numeric: tabular-nums; }
+    .streak-copy { color: var(--muted); font-size: 12px; margin-top: 4px; }
+    .best-summary { margin-left: auto; padding: 12px; border-radius: 16px; background: var(--card-2); text-align: center; }
+    .best-summary strong { display: block; font-size: 24px; line-height: 1.1; font-weight: 800; }
+    .best-summary span { display: block; max-width: 74px; color: var(--muted); font-size: 10px; line-height: 1.25; }
+    .heatmap-card { padding: 16px; }
+    .heatmap { display: grid; grid-template-columns: 23px repeat(6, 1fr); gap: 4px 8px; align-items: center; }
+    .heatmap-day-label { color: var(--muted); font-size: 10px; text-align: left; }
+    .heat-cell { height: 31px; min-width: 0; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #F5F7F8; font-size: 9px; font-weight: 700; border: 1px solid transparent; font-variant-numeric: tabular-nums; }
+    .heat-cell.missing { background: var(--neutral) !important; color: var(--muted-on-neutral); }
+    .heat-cell.future { background: #202528; color: #677176; }
+    .heat-cell.freeze { border: 2px solid var(--freeze); color: var(--freeze-text); background: var(--freeze-bg) !important; }
+    .heat-legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; color: var(--muted); font-size: 10px; }
+    .legend-item { display: inline-flex; align-items: center; gap: 8px; }
+    .legend-swatch { width: 10px; height: 10px; border-radius: 3px; background: var(--accent); }
+    .legend-swatch.freeze { background: transparent; border: 2px solid var(--freeze); }
+    .legend-swatch.miss { background: var(--neutral); }
+    .best-streaks { padding: 16px; }
+    .best-row { display: grid; grid-template-columns: 76px 1fr 27px; align-items: center; gap: 8px; margin-top: 12px; }
+    .best-row span { color: var(--muted); font-size: 10px; white-space: nowrap; }
+    .best-track { height: 9px; border-radius: 99px; overflow: hidden; background: #2A3033; }
+    .best-fill { height: 100%; border-radius: inherit; }
+    .best-row strong { text-align: right; font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .weave-card { padding: 16px; }
+    .weave-wrap { margin-top: 8px; padding: 8px; border-radius: 16px; background: var(--card-2); }
+    .weave-svg { width: 100%; height: auto; }
+    .weave-caption { display: flex; justify-content: space-between; gap: 8px; align-items: center; margin-top: 8px; }
+    .weave-caption strong { font-size: 12px; font-weight: 800; }
+    .weave-caption span { color: var(--muted); font-size: 11px; }
+    .freeze-button { margin-top: 12px; border: 1px solid var(--freeze); background: var(--freeze-bg); color: var(--freeze-text); }
+
+    /* 05. Статистика */
+    .segmented { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin-bottom: 16px; border-radius: var(--radius-pill); background: var(--card); }
+    .segment-button { min-height: 44px; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--muted); font-size: 13px; font-weight: 750; cursor: pointer; }
+    .segment-button[aria-pressed="true"] { color: var(--accent-ink); background: var(--accent); }
+    [data-theme="light"] .segment-button[aria-pressed="true"] {
+      color: var(--accent-strong);
+      background: var(--accent-tint);
+      box-shadow: inset 0 0 0 1px var(--accent-strong);
+    }
+    .stats-overview { padding: 16px; display: grid; grid-template-columns: 116px 1fr; align-items: center; gap: 16px; }
+    .stats-ring { width: 112px; height: 112px; position: relative; }
+    .stats-ring svg { width: 112px; height: 112px; transform: rotate(-90deg); }
+    .stats-ring circle { fill: none; stroke-width: 10; }
+    .stats-ring .track { stroke: var(--neutral-track); }
+    .stats-ring .value { stroke: var(--accent); stroke-linecap: round; transition: stroke-dasharray .22s ease; }
+    .stats-ring-copy { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .stats-ring-copy strong { font-size: 28px; line-height: 1; font-weight: 800; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
+    .stats-ring-copy span { color: var(--muted); font-size: 10px; margin-top: 4px; }
+    .stats-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .stat-tile { min-height: 57px; padding: 8px; border-radius: 12px; background: var(--card-2); }
+    .stat-tile strong { display: block; font-size: 19px; line-height: 1.05; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .stat-tile span { color: var(--muted); font-size: 9px; }
+    .radar-card { padding: 16px; }
+    .radar-svg { width: 100%; height: auto; overflow: visible; }
+    .radar-legend { display: flex; gap: 16px; flex-wrap: wrap; margin: 0 8px 0; color: var(--muted); font-size: 10px; }
+    .radar-legend i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 4px; vertical-align: -1px; }
+    .radar-legend .current { background: var(--accent); }
+    .radar-legend .previous { background: transparent; border: 1px dashed var(--muted); }
+    .stats-bars-card { padding: 16px; }
+    .stats-bars { height: 105px; display: flex; gap: 4px; align-items: flex-end; border-bottom: 1px solid var(--line); padding: 0 4px; }
+    .stats-bar-col { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; }
+    .stats-bar-value { min-height: 11px; color: var(--muted); font-size: 8px; line-height: 1; font-variant-numeric: tabular-nums; }
+    .stats-bar { width: 100%; max-width: 8px; border-radius: 5px 5px 1px 1px; min-height: 3px; }
+    .stats-bar-label { height: 13px; color: var(--muted); font-size: 8px; }
+
+    /* 06. Таймер */
+    .timer-header { margin: 8px 0 28px; }
+    .timer-header h1 { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -.04em; }
+    .timer-stage { display: flex; flex-direction: column; align-items: center; padding-top: 8px; }
+    .timer-ring { width: 250px; height: 250px; position: relative; }
+    .timer-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+    .timer-ring circle { fill: none; stroke-width: 10; }
+    .timer-ring .track { stroke: var(--neutral-track); }
+    .timer-ring .progress { stroke: var(--accent); stroke-linecap: round; transition: stroke-dasharray .2s linear; }
+    .timer-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .timer-time { font-size: 56px; line-height: 1; font-weight: 800; letter-spacing: -.06em; font-variant-numeric: tabular-nums; }
+    .timer-label { color: var(--muted); font-size: 13px; margin-top: 8px; }
+    .timer-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; margin-top: 24px; }
+    .timer-actions button { min-height: 50px; border-radius: var(--radius-pill); }
+    .timer-count { margin-top: 16px; }
+    .timer-tip { margin-top: 40px; width: 100%; padding: 16px; border-radius: var(--radius-inset); background: var(--card); color: var(--muted); font-size: 12px; line-height: 1.45; }
+
+    /* 07. Чек-ин */
+    .checkin-header { margin-bottom: 16px; }
+    .checkin-header h1 { margin: 0; font-size: 25px; font-weight: 800; letter-spacing: -.045em; }
+    .checkin-header p { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
+    .scale-card { padding: 16px; margin-bottom: 10px; }
+    .scale-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 16px; }
+    .scale-top strong { font-size: 15px; font-weight: 800; }
+    .scale-value { font-size: 25px; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .range-wrap { position: relative; height: 44px; display: flex; align-items: center; }
+    .range-track { position: absolute; left: 0; right: 0; height: 10px; border-radius: 99px; background: var(--neutral-track); overflow: hidden; }
+    .range-fill { height: 100%; width: 70%; border-radius: inherit; background: var(--accent); }
+    .range-wrap.mood .range-fill { background: var(--day-2); }
+    .range-wrap input { position: relative; width: 100%; height: 44px; margin: 0; background: transparent; appearance: none; -webkit-appearance: none; cursor: pointer; }
+    .range-wrap input::-webkit-slider-runnable-track { height: 10px; background: transparent; }
+    .range-wrap input::-moz-range-track { height: 10px; background: transparent; }
+    .range-wrap input::-webkit-slider-thumb { width: 22px; height: 22px; margin-top: -6px; border-radius: 50%; border: 3px solid var(--bg); background: var(--accent); appearance: none; -webkit-appearance: none; }
+    .range-wrap.mood input::-webkit-slider-thumb { background: var(--day-2); }
+    .range-wrap input::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; border: 3px solid var(--bg); background: var(--accent); }
+    .range-wrap.mood input::-moz-range-thumb { background: var(--day-2); }
+    .scale-hints { display: flex; justify-content: space-between; color: var(--muted); font-size: 10px; margin-top: 8px; }
+    .note-card { padding: 16px; margin-bottom: 12px; }
+    .note-card label { display: block; font-size: 14px; font-weight: 800; margin-bottom: 8px; }
+    .note-card textarea { resize: vertical; min-height: 98px; max-height: 160px; width: 100%; border: 0; border-radius: 13px; padding: 12px; background: var(--card-2); color: var(--text); font-size: 13px; line-height: 1.5; }
+    .note-card textarea::placeholder { color: var(--muted); }
+
+    /* 08. Палитра */
+    .palette-underlay { position: absolute; inset: 34px 0 0; padding: 20px; opacity: .35; pointer-events: none; }
+    .underlay-line { height: 12px; border-radius: 8px; width: 55%; margin-bottom: 16px; background: var(--card-2); }
+    .underlay-block { height: 110px; border-radius: 22px; margin: 20px 0; background: var(--card); }
+    .underlay-task { height: 74px; border-radius: 16px; margin: 10px 0; background: var(--card); }
+    .palette-overlay {
+      position: absolute;
+      inset: 34px 0 0;
+      z-index: 8;
+      display: none;
+      background: rgba(6,9,10,.72);
+    }
+    .palette-overlay.is-open { display: block; }
+    .palette-sheet {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: min(720px, calc(100% - 8px));
+      overflow-x: hidden;
+      overflow-y: auto;
+      padding: 8px 16px 24px;
+      border-radius: 27px 27px 0 0;
+      background: var(--card);
+      box-shadow: 0 -16px 38px rgba(0,0,0,.32);
+      scrollbar-width: thin;
+      scrollbar-color: var(--card-2) transparent;
+    }
+    .sheet-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+    .drag-area { width: 64px; height: 44px; display: flex; align-items: center; justify-content: center; cursor: grab; touch-action: pan-y; }
+    .drag-handle { width: 42px; height: 4px; border-radius: 99px; background: #667176; }
+    .sheet-top h2 { flex: 1; margin: 0; text-align: center; font-size: 17px; font-weight: 800; }
+    .sheet-close { width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--card-2); display: grid; place-items: center; cursor: pointer; }
+    .sheet-close .icon { width: 17px; height: 17px; }
+    .palette-section { padding: 16px 0; border-top: 1px solid var(--line); }
+    .palette-section h3 { margin: 0 0 8px; font-size: 13px; font-weight: 800; }
+    .accent-swatches { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0; scrollbar-width: none; }
+    .accent-swatches::-webkit-scrollbar, .day-swatches::-webkit-scrollbar { display: none; }
+    .accent-hit { width: 48px; height: 48px; border: 0; padding: 4px; flex: 0 0 48px; border-radius: 50%; background: transparent; display: grid; place-items: center; cursor: pointer; }
+    .accent-dot { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: #0F1214; }
+    .accent-hit[aria-pressed="true"] { outline: 2px solid var(--text); outline-offset: -1px; }
+    .accent-dot .icon { width: 20px; height: 20px; opacity: 0; }
+    .accent-hit[aria-pressed="true"] .accent-dot .icon { opacity: 1; }
+    .day-color-row { min-height: 48px; display: grid; grid-template-columns: 29px 1fr; align-items: center; gap: 8px; }
+    .day-name { font-size: 11px; color: var(--muted); font-weight: 750; }
+    .day-swatches { min-width: 0; display: flex; gap: 4px; overflow-x: auto; padding: 1px 0; scrollbar-width: none; }
+    .day-swatch-hit { width: 44px; height: 44px; flex: 0 0 44px; padding: 0; border: 0; background: transparent; display: grid; place-items: center; cursor: pointer; }
+    .day-swatch-dot { width: 28px; height: 28px; border-radius: 8px; border: 2px solid transparent; }
+    .day-swatch-hit[aria-pressed="true"] .day-swatch-dot { border-color: var(--text); outline: 1px solid var(--bg); }
+    .preset-row { display: flex; gap: 7px; flex-wrap: wrap; }
+    .preset-button { min-height: 44px; padding: 0 14px; border: 0; border-radius: var(--radius-pill); background: var(--card-2); color: var(--text); font-size: 12px; font-weight: 750; cursor: pointer; }
+    .preset-button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+    .palette-preview { min-height: 70px; padding: 11px 10px 8px; border-radius: 15px; background: var(--card-2); display: flex; align-items: flex-end; justify-content: space-around; gap: 8px; }
+    .preview-column { height: 48px; flex: 1; display: flex; align-items: flex-end; justify-content: center; }
+    .preview-column span { width: 100%; max-width: 24px; border-radius: 7px 7px 2px 2px; }
+    .sheet-foot { margin: 9px 0 0; color: var(--muted); font-size: 10px; line-height: 1.4; }
+    .theme-switcher {
+      display: flex;
+      gap: 6px;
+      padding: 6px;
+      border-radius: 14px;
+      background: var(--card-2);
+    }
+    .theme-option {
+      flex: 1;
+      min-width: 0;
+      min-height: 44px;
+      padding: 0 8px;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      background: var(--card);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .theme-option[aria-pressed="true"] {
+      border-color: transparent;
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
+    [data-theme="light"] .theme-option[aria-pressed="true"] {
+      border-color: var(--accent-strong);
+      background: var(--accent-tint);
+      color: var(--accent-strong);
+    }
+    [data-theme="light"] .card,
+    [data-theme="light"] .task-card,
+    [data-theme="light"] .goal-field,
+    [data-theme="light"] .date-switcher,
+    [data-theme="light"] .segmented,
+    [data-theme="light"] .scale-card,
+    [data-theme="light"] .note-card {
+      border: 1px solid var(--line);
+    }
+    [data-theme="light"] .palette-sheet {
+      border: 1px solid var(--line);
+      box-shadow: 0 -16px 38px rgba(0,0,0,.14);
+    }
+    [data-theme="light"] .bottom-nav {
+      background: var(--card);
+      border-top-color: var(--line);
+    }
+    [data-theme="light"] .read-task { border: 1px solid var(--line); }
+    [data-theme="light"] .task-status { color: var(--muted-on-neutral); }
+    [data-theme="light"] .nav-item[aria-current="page"] { color: var(--accent-strong); }
+    [data-theme="light"] .check-bullet { background: var(--accent-tint); color: var(--accent-strong); }
+    [data-theme="light"] .streak-flame { color: var(--accent-strong); }
+    [data-theme="light"] .streak-chip-icon { color: var(--day-5-strong) !important; }
+    [data-theme="light"] .legend-swatch:not(.freeze):not(.miss) { background: var(--accent-strong); }
+    [data-theme="light"] .radar-legend .current { background: var(--accent-strong); }
+    [data-theme="light"] .stats-ring .value,
+    [data-theme="light"] .timer-ring .progress { stroke: var(--accent-strong); }
+    [data-theme="light"] .range-fill { background: var(--accent-strong); }
+    [data-theme="light"] .range-wrap.mood .range-fill { background: var(--day-2-strong); }
+    [data-theme="light"] .range-wrap input::-webkit-slider-thumb { background: var(--accent-strong); }
+    [data-theme="light"] .range-wrap.mood input::-webkit-slider-thumb { background: var(--day-2-strong); }
+    [data-theme="light"] .range-wrap input::-moz-range-thumb { background: var(--accent-strong); }
+    [data-theme="light"] .range-wrap.mood input::-moz-range-thumb { background: var(--day-2-strong); }
+    [data-theme="light"] .heatmap-card,
+    [data-theme="light"] .chart-card,
+    [data-theme="light"] .best-streaks,
+    [data-theme="light"] .weave-card,
+    [data-theme="light"] .radar-card,
+    [data-theme="light"] .stats-bars-card {
+      border: 1px solid var(--line);
+    }
+
+    .toast {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      bottom: 84px;
+      z-index: 12;
+      padding: 12px 16px;
+      border-radius: 14px;
+      background: var(--toast-bg);
+      color: var(--toast-text);
+      font-size: 12px;
+      line-height: 1.35;
+      font-weight: 700;
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity .18s ease, transform .18s ease;
+    }
+    .toast.is-visible { opacity: 1; transform: translateY(0); }
+    .palette-phone .screen-body { padding: 0; overflow: hidden; }
+    .palette-phone .bottom-nav { opacity: .15; }
+    .palette-phone .palette-overlay { display: block; background: rgba(6,9,10,.72); }
+    .palette-phone .palette-sheet { height: 720px; max-height: calc(100% - 8px); }
+
+    .burst-particle {
+      position: fixed;
+      z-index: 1000;
+      width: var(--burst-size);
+      height: var(--burst-size);
+      border-radius: 50%;
+      pointer-events: none;
+      animation: burst var(--burst-duration) ease-out forwards;
+      will-change: transform, opacity;
+    }
+    @keyframes burst {
+      0% { transform: translate(0, 0) scale(1); opacity: 1; }
+      100% { transform: translate(var(--tx), var(--ty)) scale(0); opacity: 0; }
+    }
+    .pomodoro-progress {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      margin-top: 16px;
+    }
+    .pomodoro-dots { display: flex; align-items: center; justify-content: center; gap: 8px; }
+    .pomodoro-dot {
+      width: var(--pomodoro-dot-size);
+      height: var(--pomodoro-dot-size);
+      border-radius: 50%;
+      background: var(--neutral-track);
+    }
+    .pomodoro-dot.filled { background: var(--accent); }
+    [data-theme="light"] .pomodoro-dot.filled { background: var(--accent-strong); }
+    .pomodoro-caption { color: var(--muted); font-size: 11px; }
+    .pomodoro-caption strong { color: var(--text); font-weight: 800; }
+
+    .streak-hero { flex-wrap: wrap; }
+    .week-strip { flex: 0 0 100%; padding-top: 5px; }
+    .week-strip-labels,
+    .week-strip-track { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+    .week-strip-labels span { color: var(--muted); text-align: center; font-size: 10px; }
+    .week-strip-track { gap: 5px; align-items: center; margin-top: 8px; }
+    .week-strip-segment {
+      position: relative;
+      height: var(--week-strip-height);
+      border-radius: 3px;
+      background: var(--neutral);
+    }
+    .week-strip-segment.active { background: var(--segment-color); }
+    .week-strip-segment.freeze {
+      background: transparent;
+      border: 2px solid var(--freeze);
+    }
+    .week-strip-segment.today::after {
+      content: '';
+      position: absolute;
+      bottom: -7px;
+      left: 50%;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: var(--text);
+      transform: translateX(-50%);
+    }
+    .week-strip-segment.future { background: transparent; }
+    [data-theme="light"] .week-strip-segment.active { background: var(--segment-strong); }
+    [data-theme="light"] .week-strip-segment.today::after { background: var(--text); }
+
+    @media (prefers-reduced-motion: reduce) {
+      .burst-particle { display: none !important; animation: none !important; }
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        transition-duration: .01ms !important;
+        animation-duration: .01ms !important;
+      }
+    }
+
+    @media (max-width: 820px) {
+      .page-head { padding: 18px 16px 12px; }
+      .page-note { display: none; }
+      .screen-tabs-wrap { padding: 0 12px 14px; }
+      .device-grid { display: block; padding: 0 0 24px; }
+      .device-card { display: none; width: min(390px, 100vw); margin: 0 auto; }
+      .device-card.is-selected { display: flex; }
+      .phone { width: min(390px, 100vw); border-radius: 29px; }
+      .device-caption { padding: 0 15px; }
+    }
+    @media (max-width: 390px) {
+      .phone { border-radius: 0; border-left: 0; border-right: 0; }
+      .screen-body { padding-left: 16px; padding-right: 16px; }
+      .palette-sheet { padding-left: 12px; padding-right: 12px; }
+      .day-color-row { grid-template-columns: 25px 1fr; gap: 5px; }
+      .day-swatch-hit { width: 44px; flex-basis: 44px; }
+    }
+    @media (min-width: 821px) and (max-width: 900px) {
+      .device-grid { grid-template-columns: repeat(auto-fit, 390px); }
+    }
+  </style>
+</head>
+<body>
+  <svg aria-hidden="true" width="0" height="0" style="position:absolute;overflow:hidden">
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="m3.5 10 8.5-7 8.5 7"/><path d="M5.5 9.2V21h13V9.2M9.5 21v-7h5v7"/></symbol>
+    <symbol id="i-journal" viewBox="0 0 24 24"><path d="M6 4.5h12a2 2 0 0 1 2 2v13H6a3 3 0 0 1-3-3v-9a3 3 0 0 1 3-3Z"/><path d="M6 4.5v15M9 9h7M9 13h7"/></symbol>
+    <symbol id="i-flame" viewBox="0 0 24 24"><path d="M13.2 2.8c.7 3.8-2.6 4.8-2 7.6.3 1.2 1.3 1.8 2.4 1.7 2-.2 2.5-2.4 2.2-4.1 3.1 2.4 4.7 5.1 4.7 7.9a8.5 8.5 0 0 1-17 0c0-3.5 2.2-6.7 5.7-9.2-.3 2.3-.1 3.8 1.2 4.2 1.4.4 2.1-.9 1.7-2.1-.6-1.8-.2-4 1.1-6Z"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V11M10 20V4M16 20v-7M22 20V8"/><path d="M2 20.5h20"/></symbol>
+    <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8.5"/><path d="M12 8v5l3 2M9 2.5h6M12 2.5V4"/></symbol>
+    <symbol id="i-smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M8 14.5c1 1.7 2.3 2.5 4 2.5s3-.8 4-2.5M9 9.5h.01M15 9.5h.01"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m4.5 12.5 5 5 10-11"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18h1.1a2.1 2.1 0 0 0 1.7-3.3c-.7-1 .1-2.4 1.3-2.4h1.5A3.4 3.4 0 0 0 21 12c0-5-4-9-9-9Z"/><path d="M7.5 11h.01M10 7.5h.01M14.5 7.5h.01M17 11h.01"/></symbol>
+  </svg>
+
+  <header class="page-head">
+    <div class="page-brand">
+      <strong>FOCUS</strong>
+      <span>Интерактивный визуальный прототип</span>
+    </div>
+    <div class="page-note">SOFT DARK · демо-данные · состояние сбрасывается при перезагрузке</div>
+  </header>
+
+  <div class="screen-tabs-wrap">
+    <nav class="screen-tabs" aria-label="Переключение экранов">
+      <button class="screen-tab" data-select-screen="onboarding" aria-pressed="false">01 Онбординг</button>
+      <button class="screen-tab" data-select-screen="day" aria-pressed="true">02 День</button>
+      <button class="screen-tab" data-select-screen="journal" aria-pressed="false">03 Журнал</button>
+      <button class="screen-tab" data-select-screen="streak" aria-pressed="false">04 Стрик</button>
+      <button class="screen-tab" data-select-screen="stats" aria-pressed="false">05 Статистика</button>
+      <button class="screen-tab" data-select-screen="timer" aria-pressed="false">06 Таймер</button>
+      <button class="screen-tab" data-select-screen="checkin" aria-pressed="false">07 Чек-ин</button>
+      <button class="palette-jump" data-select-screen="palette"><svg class="icon"><use href="#i-palette"/></svg> Палитра</button>
+    </nav>
+  </div>
+
+  <main class="device-grid" id="deviceGrid">
+    <article class="device-card" data-device="onboarding">
+      <div class="device-caption"><strong>01 · Онбординг</strong><span>390 × 844</span></div>
+      <section class="phone" aria-label="Экран онбординга">
+        <div class="phone-status"><span>9:41</span><span class="status-right"><span>4G</span><span class="signal"><i></i><i></i><i></i><i></i></span><span class="battery"></span></span></div>
+        <div class="screen-body">
+          <div class="eyebrow">НАСТРОЙКА FOCUS</div>
+          <h1 class="onboarding-title">Три направления. Один рабочий день.</h1>
+          <div class="onboarding-points">
+            <div class="onboarding-point"><span class="check-bullet"><svg class="icon"><use href="#i-check"/></svg></span><span>Выбираешь главное, а не всё подряд.</span></div>
+            <div class="onboarding-point"><span class="check-bullet"><svg class="icon"><use href="#i-check"/></svg></span><span>Закрываешь задачи одним касанием.</span></div>
+            <div class="onboarding-point"><span class="check-bullet"><svg class="icon"><use href="#i-check"/></svg></span><span>Смотришь на факты, а не на ощущения.</span></div>
+          </div>
+          <div class="goal-field"><label for="goalOne">Информатика</label><input id="goalOne" value="Решить 5 задач" placeholder="Цель на неделю"></div>
+          <div class="goal-field"><label for="goalTwo">Математика</label><input id="goalTwo" value="Тема 12" placeholder="Цель на неделю"></div>
+          <div class="goal-field"><label for="goalThree">Integral</label><input id="goalThree" value="3 контакта" placeholder="Цель на неделю"></div>
+          <button class="primary-button" data-action="onboarding-start">Зафиксировать 3 цели</button>
+          <p class="onboarding-foot">План не обязан впечатлять. Он обязан помещаться в день.</p>
+        </div>
+        <nav class="bottom-nav" aria-label="Нижняя навигация"></nav>
+        <div class="toast" aria-live="polite"></div>
+      </section>
+    </article>
+
+    <article class="device-card is-selected" data-device="day">
+      <div class="device-caption"><strong>02 · День</strong><span>390 × 844</span></div>
+      <section class="phone" aria-label="Экран дня">
+        <div class="phone-status"><span>9:41</span><span class="status-right"><span>4G</span><span class="signal"><i></i><i></i><i></i><i></i></span><span class="battery"></span></span></div>
+        <div class="screen-body">
+          <div class="screen-heading">
+            <h1 class="date-title">Сегодня, 11 дек</h1>
+            <button class="icon-button" data-action="open-palette" aria-label="Открыть палитру"><svg class="icon"><use href="#i-palette"/></svg></button>
+          </div>
+          <div class="day-chips">
+            <span class="pill"><svg class="icon streak-chip-icon" style="color:var(--day-5)"><use href="#i-flame"/></svg><span>37</span></span>
+            <span class="pill"><span class="eyebrow">XP</span><strong class="xp-value">1240</strong></span>
+          </div>
+          <section class="card day-overview">
+            <div class="progress-ring" aria-label="Выполнение целей дня">
+              <svg viewBox="0 0 112 112" role="img"><circle class="track" cx="56" cy="56" r="47"/><circle class="value day-ring-value" cx="56" cy="56" r="47" stroke-dasharray="196.87 295.31"/></svg>
+              <div class="ring-center"><strong class="day-count">2 из 3</strong><span>цели дня</span></div>
+            </div>
+            <div class="overview-copy"><strong>День в движении</strong><p>Две задачи закрыты. Одна ещё ждёт своего часа.</p></div>
+          </section>
+          <div class="task-list-title"><h2>Три цели на сегодня</h2><span>каждая даёт +20 XP</span></div>
+          <div class="task-card" data-task-index="0">
+            <button class="task-toggle" data-action="toggle-task" data-task="0" aria-pressed="true" aria-label="Отметить задачу по информатике"><span class="task-box" style="--task-color:var(--day-5)"><svg class="icon"><use href="#i-check"/></svg></span></button>
+            <div class="task-copy"><strong>Решить 5 задач по информатике</strong><div class="task-status is-done"><svg class="icon"><use href="#i-check"/></svg><span>Выполнено · +20 XP</span></div></div>
+          </div>
+          <div class="task-card" data-task-index="1">
+            <button class="task-toggle" data-action="toggle-task" data-task="1" aria-pressed="true" aria-label="Отметить задачу по математике"><span class="task-box" style="--task-color:var(--day-5)"><svg class="icon"><use href="#i-check"/></svg></span></button>
+            <div class="task-copy"><strong>Математика: тема 12</strong><div class="task-status is-done"><svg class="icon"><use href="#i-check"/></svg><span>Выполнено · +20 XP</span></div></div>
+          </div>
+          <div class="task-card" data-task-index="2">
+            <button class="task-toggle" data-action="toggle-task" data-task="2" aria-pressed="false" aria-label="Отметить задачу Integral"><span class="task-box" style="--task-color:var(--day-5)"><svg class="icon"><use href="#i-check"/></svg></span></button>
+            <div class="task-copy"><strong>Integral: 3 контакта</strong><div class="task-status"><svg class="icon"><use href="#i-close"/></svg><span>Не выполнено — нажми, когда закроешь</span></div></div>
+          </div>
+          <div class="day-actions">
+            <button class="primary-button" data-action="close-day">Закрыть день</button>
+            <button class="ghost-button" data-action="weekly-goals">Цели недели</button>
+          </div>
+        </div>
+        <nav class="bottom-nav" aria-label="Нижняя навигация"></nav>
+        <div class="toast" aria-live="polite"></div>
+        <div class="palette-overlay" data-palette-overlay>
+          <div class="palette-sheet" data-palette-sheet></div>
+        </div>
+      </section>
+    </article>
+
+    <article class="device-card" data-device="journal">
+      <div class="device-caption"><strong>03 · Журнал-аналитика</strong><span>390 × 844</span></div>
+      <section class="phone" aria-label="Экран журнала">
+        <div class="phone-status"><span>9:41</span><span class="status-right"><span>4G</span><span class="signal"><i></i><i></i><i></i><i></i></span><span class="battery"></span></span></div>
+        <div class="screen-body">
+          <div class="screen-heading"><h1>Журнал</h1><span class="eyebrow">ИСТОРИЯ ДНЕЙ</span></div>
+          <div class="date-switcher"><button data-action="journal-prev" aria-label="Предыдущий день"><svg class="icon"><use href="#i-left"/></svg></button><strong data-journal-date>11 дек, пт</strong><button data-action="journal-next" aria-label="Следующий день"><svg class="icon"><use href="#i-right"/></svg></button></div>
+          <section class="card journal-summary">
+            <div class="eyebrow">ИТОГ ДНЯ</div>
+            <div class="journal-summary-top"><div class="journal-percent" data-journal-percent>67<span>%</span></div><div class="journal-counts"><div class="count-tile"><strong data-journal-done>2</strong><span>сделано</span></div><div class="count-tile"><strong data-journal-pending>1</strong><span>не сделано</span></div></div></div>
+            <div class="read-task-list" data-journal-tasks></div>
+            <div class="no-data" data-journal-empty hidden>Данные за эту дату отсутствуют.</div>
+          </section>
+          <section class="card chart-card">
+            <div class="chart-head"><h2>Последние 7 дней</h2><span class="eyebrow">ЗАДАЧИ / ДЕНЬ</span></div>
+            <div class="chart-bars" data-journal-chart></div>
+            <div class="no-data" data-journal-chart-empty hidden>Данные за эту дату отсутствуют.</div>
+          </section>
+          <div class="small muted">Каждый столбец окрашен цветом соответствующего дня недели.</div>
+        </div>
+        <nav class="bottom-nav" aria-label="Нижняя навигация"></nav>
+        <div class="toast" aria-live="polite"></div>
+      </section>
+    </article>
+
+    <article class="device-card" data-device="streak">
+      <div class="device-caption"><strong>04 · Стрик и узоры</strong><span>390 × 844</span></div>
+      <section class="phone" aria-label="Экран стрика">
+        <div class="phone-status"><span>9:41</span><span class="status-right"><span>4G</span><span class="signal"><i></i><i></i><i></i><i></i></span><span class="battery"></span></span></div>
+        <div class="screen-body">
+          <div class="screen-heading"><h1>Твой стрик</h1><span class="eyebrow">37 ДНЕЙ</span></div>
+          <section class="card streak-hero">
+            <div class="streak-flame"><svg class="icon"><use href="#i-flame"/></svg></div>
+            <div><div class="streak-number">37</div><div class="streak-copy">дней подряд</div></div>
+            <div class="best-summary"><strong>52</strong><span>Лучшая серия</span></div>
+            <div class="week-strip" data-week-strip aria-label="Активность на этой неделе"></div>
+          </section>
+          <section class="card heatmap-card">
+            <div class="chart-head"><h2>Ритм по дням</h2><span class="eyebrow">6 НЕДЕЛЬ</span></div>
+            <div class="heatmap" data-heatmap></div>
+            <div class="heat-legend"><span class="legend-item"><i class="legend-swatch"></i>Выполнение</span><span class="legend-item"><i class="legend-swatch freeze"></i>Freeze</span><span class="legend-item"><i class="legend-swatch miss"></i>Пропуск</span></div>
+          </section>
+          <section class="card best-streaks">
+            <h2 class="section-title">Лучшие серии</h2>
+            <div data-best-streaks></div>
+          </section>
+          <section class="card weave-card">
+            <h2 class="section-title">Ткань недели</h2>
+            <div class="weave-wrap" data-weave></div>
+            <div class="weave-caption"><strong>Ровный ритм</strong><span>80% закрытия</span></div>
+          </section>
+          <button class="secondary-button freeze-button" data-action="use-freeze">Использовать freeze сегодня</button>
+        </div>
+        <nav class="bottom-nav" aria-label="Нижняя навигация"></nav>
+        <div class="toast" aria-live="polite"></div>
+      </section>
+    </article>
+
+    <article class="device-card" data-device="stats">
+      <div class="device-caption"><strong>05 · Статистика</strong><span>390 × 844</span></div>
+      <section class="phone" aria-label="Экран статистики">
+        <div class="phone-status"><span>9:41</span><span class="status-right"><span>4G</span><span class="signal"><i></i><i></i><i></i><i></i></span><span class="battery"></span></span></div>
+        <div class="screen-body">
+          <div class="screen-heading"><h1>Статистика</h1><span class="eyebrow">ТВОЯ ДИНАМИКА</span></div>
+          <div class="segmented" role="group" aria-label="Период статистики"><button class="segment-button" data-range="7" aria-pressed="true">7 дней</button><button class="segment-button" data-range="30" aria-pressed="false">30 дней</button></div>
+          <section class="card stats-overview">
+            <div class="stats-ring"><svg viewBox="0 0 112 112"><circle class="track" cx="56" cy="56" r="46"/><circle class="value stats-ring-value" cx="56" cy="56" r="46" stroke-dasharray="214 289"/></svg><div class="stats-ring-copy"><strong data-stats-percent>74%</strong><span>выполнение</span></div></div>
+            <div class="stats-tiles">
+              <div class="stat-tile"><strong data-stat-active>5/7</strong><span>активных дней</span></div>
+              <div class="stat-tile"><strong data-stat-xp>1240</strong><span>XP всего</span></div>
+              <div class="stat-tile"><strong data-stat-pomodoro>12</strong><span>помидоров</span></div>
+              <div class="stat-tile"><strong data-stat-average>2.2/3</strong><span>в среднем</span></div>
+            </div>
+          </section>
+          <section class="card radar-card">
+            <div class="chart-head"><h2>Роза направлений</h2><span class="eyebrow" data-radar-period>НЕДЕЛЯ</span></div>
+            <svg class="radar-svg" data-radar viewBox="0 0 350 280" role="img" aria-label="Радар жизненных направлений"></svg>
+            <div class="radar-legend"><span><i class="current"></i>Текущая неделя</span><span><i class="previous"></i>Прошлая неделя</span></div>
+          </section>
+          <section class="card stats-bars-card">
+            <div class="chart-head"><h2>Выполнение по дням</h2><span class="eyebrow">0–3</span></div>
+            <div class="stats-bars" data-stats-bars></div>
+          </section>
+        </div>
+        <nav class="bottom-nav" aria-label="Нижняя навигация"></nav>
+        <div class="toast" aria-live="polite"></div>
+      </section>
+    </article>
+
+    <article class="device-card" data-device="timer">
+      <div class="device-caption"><strong>06 · Таймер</strong><span>390 × 844</span></div>
+      <section class="phone" aria-label="Экран таймера">
+        <div class="phone-status"><span>9:41</span><span class="status-right"><span>4G</span><span class="signal"><i></i><i></i><i></i><i></i></span><span class="battery"></span></span></div>
+        <div class="screen-body">
+          <div class="timer-header"><h1>Помидор</h1><span class="eyebrow">ФОКУС-СЕССИЯ</span></div>
+          <div class="timer-stage">
+            <div class="timer-ring"><svg viewBox="0 0 250 250"><circle class="track" cx="125" cy="125" r="112"/><circle class="progress" data-timer-ring cx="125" cy="125" r="112" stroke-dasharray="703.72 703.72"/></svg><div class="timer-center"><strong class="timer-time" data-timer-display>25:00</strong><span class="timer-label">Фокус-сессия</span></div></div>
+            <div class="pomodoro-progress" aria-label="Завершено 3 из 4 помидоров">
+              <div class="pomodoro-dots" data-pomodoro-dots aria-hidden="true"></div>
+              <span class="pomodoro-caption">Сегодня · <strong data-pomodoro-count>3/4</strong> помидора</span>
+            </div>
+            <div class="timer-actions"><button class="primary-button" data-action="timer-toggle">Старт 25:00</button><button class="secondary-button" data-action="timer-reset">Сброс</button></div>
+            <div class="timer-tip">Одна задача. Один отрезок времени. Остальное подождёт.</div>
+          </div>
+        </div>
+        <nav class="bottom-nav" aria-label="Нижняя навигация"></nav>
+        <div class="toast" aria-live="polite"></div>
+      </section>
+    </article>
+
+    <article class="device-card" data-device="checkin">
+      <div class="device-caption"><strong>07 · Чек-ин</strong><span>390 × 844</span></div>
+      <section class="phone" aria-label="Экран вечернего чек-ина">
+        <div class="phone-status"><span>9:41</span><span class="status-right"><span>4G</span><span class="signal"><i></i><i></i><i></i><i></i></span><span class="battery"></span></span></div>
+        <div class="screen-body">
+          <div class="checkin-header"><h1>Вечерний чек-ин</h1><p>Три коротких ответа — и день закрыт.</p></div>
+          <section class="card scale-card">
+            <div class="scale-top"><strong>Энергия</strong><span class="scale-value" data-energy-value>7/10</span></div>
+            <div class="range-wrap"><div class="range-track"><div class="range-fill" data-energy-fill style="width:70%"></div></div><input type="range" min="1" max="10" value="7" data-energy aria-label="Энергия от 1 до 10"></div>
+            <div class="scale-hints"><span>Почти разряжен</span><span>Полный заряд</span></div>
+          </section>
+          <section class="card scale-card">
+            <div class="scale-top"><strong>Настроение</strong><span class="scale-value" data-mood-value>6/10</span></div>
+            <div class="range-wrap mood"><div class="range-track"><div class="range-fill" data-mood-fill style="width:60%"></div></div><input type="range" min="1" max="10" value="6" data-mood aria-label="Настроение от 1 до 10"></div>
+            <div class="scale-hints"><span>Тяжёлый день</span><span>Хороший день</span></div>
+          </section>
+          <section class="card note-card"><label for="dayNote">Заметка о дне</label><textarea id="dayNote" placeholder="Например, что сегодня сдвинулось с места."></textarea></section>
+          <button class="primary-button" data-action="save-checkin">Сохранить чек-ин</button>
+          <p class="small muted" style="margin:12px 2px">Заметка останется только в этом демонстрационном экране.</p>
+        </div>
+        <nav class="bottom-nav" aria-label="Нижняя навигация"></nav>
+        <div class="toast" aria-live="polite"></div>
+      </section>
+    </article>
+
+    <article class="device-card" data-device="palette">
+      <div class="device-caption"><strong>08 · Палитра</strong><span>390 × 844</span></div>
+      <section class="phone palette-phone" aria-label="Палитра в виде нижнего листа">
+        <div class="phone-status"><span>9:41</span><span class="status-right"><span>4G</span><span class="signal"><i></i><i></i><i></i><i></i></span><span class="battery"></span></span></div>
+        <div class="screen-body">
+          <div class="palette-underlay"><div class="underlay-line"></div><div class="underlay-block"></div><div class="underlay-line" style="width:72%"></div><div class="underlay-task"></div><div class="underlay-task"></div><div class="underlay-task"></div></div>
+          <nav class="bottom-nav" aria-label="Нижняя навигация"></nav>
+          <div class="palette-overlay is-open" data-palette-overlay>
+            <div class="palette-sheet" data-palette-sheet></div>
+          </div>
+        </div>
+        <div class="toast" aria-live="polite"></div>
+      </section>
+    </article>
+  </main>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const TODAY = new Date(2026, 11, 11, 12, 0, 0);
+      const TASK_NAMES = [
+        'Решить 5 задач по информатике',
+        'Математика: тема 12',
+        'Integral: 3 контакта'
+      ];
+      const NAV_ITEMS = [
+        ['day', 'home', 'День'],
+        ['journal', 'journal', 'Журнал'],
+        ['streak', 'flame', 'Стрик'],
+        ['stats', 'chart', 'Статистика'],
+        ['timer', 'timer', 'Таймер'],
+        ['checkin', 'smile', 'Чек-ин']
+      ];
+      const DEFAULT_DAYS = ['#2EE6A8', '#4DA3FF', '#A78BFA', '#FFC453', '#FF7A6B', '#F472B6', '#A3E635'];
+      const SWATCHES = ['#2EE6A8','#4DA3FF','#A78BFA','#FFC453','#FF7A6B','#F472B6','#A3E635','#5BC0BE','#E6A15C','#C4CDD2'];
+      const ACCENTS = [
+        { name: 'Мята', color: '#2EE6A8' },
+        { name: 'Океан', color: '#4DA3FF' },
+        { name: 'Ультрафиолет', color: '#A78BFA' },
+        { name: 'Янтарь', color: '#FFC453' },
+        { name: 'Коралл', color: '#FF7A6B' },
+        { name: 'Роза', color: '#F472B6' }
+      ];
+      const PRESETS = {
+        mint: {
+          name: 'Мята', accent: '#2EE6A8', days: DEFAULT_DAYS.slice()
+        },
+        ocean: {
+          name: 'Океан', accent: '#4DA3FF',
+          days: ['#4DA3FF','#75C7F2','#75D6BC','#A6B8FF','#FFC477','#78D4D0','#9AAAB8']
+        },
+        neutral: {
+          name: 'Нейтраль', accent: '#D0D6D8',
+          days: ['#D0D6D8','#A9B6B7','#8D9A9D','#C3B6A1','#9AABA7','#B5A7A1','#AEB6C7']
+        }
+      };
+
+      const state = {
+        activeScreen: 'day',
+        themePreference: window.__focusThemeController.preference,
+        tasks: [true, true, false],
+        xp: 1240,
+        selectedDate: toISO(TODAY),
+        statsRange: 7,
+        freezeToday: false,
+        accent: '#2EE6A8',
+        dayColors: DEFAULT_DAYS.slice(),
+        preset: 'mint',
+        timerSeconds: 25 * 60,
+        timerRunning: false,
+        timerInterval: null,
+        pomodorosCompleted: 3,
+        energy: 7,
+        mood: 6,
+        journalNote: ''
+      };
+
+      const burstParticleCount = 8;
+      const DAY_LABELS = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+      const DAY_SHORT = ['пн','вт','ср','чт','пт','сб','вс'];
+      const baseDays = createDemoDays();
+      const dayMap = new Map(baseDays.map(item => [item.date, item]));
+      const minDate = baseDays[0].date;
+      const maxDate = baseDays[baseDays.length - 1].date;
+
+      function toISO(date) {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+      }
+
+      function fromISO(value) {
+        const [year, month, day] = value.split('-').map(Number);
+        return new Date(year, month - 1, day, 12, 0, 0);
+      }
+
+      function mondayIndex(date) {
+        return (date.getDay() + 6) % 7;
+      }
+
+      function dateShift(value, amount) {
+        const date = fromISO(value);
+        date.setDate(date.getDate() + amount);
+        return toISO(date);
+      }
+
+      function formatDate(value, short = false) {
+        const date = fromISO(value);
+        const weekday = DAY_SHORT[mondayIndex(date)];
+        const day = date.getDate();
+        const month = ['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'][date.getMonth()];
+        return short ? `${day} ${month}` : `${day} ${month}, ${weekday}`;
+      }
+
+      function createDemoDays() {
+        const result = [];
+        const counts = [2,3,1,2,0,3,2,2,1,3,2,0,3,2,2,1,3,2,2,3,1,2,3,2,1,3,2,3,1,2];
+        for (let offset = -29; offset <= 0; offset += 1) {
+          const date = new Date(TODAY);
+          date.setDate(date.getDate() + offset);
+          const iso = toISO(date);
+          const missing = iso === '2026-11-19' || iso === '2026-11-28';
+          const count = offset === 0 ? 2 : counts[offset + 29];
+          const tasks = [0,1,2].map((taskIndex) => ({
+            name: TASK_NAMES[taskIndex],
+            done: taskIndex < count
+          }));
+          result.push({
+            date: iso,
+            recorded: !missing,
+            tasks,
+            completed: missing ? 0 : count,
+            freeze: iso === '2026-11-26'
+          });
+        }
+        return result;
+      }
+
+      function icon(name, size = 20) {
+        return `<svg class="icon" width="${size}" height="${size}" aria-hidden="true"><use href="#i-${name}"></use></svg>`;
+      }
+
+      function getDayColor(dateValue) {
+        return state.dayColors[mondayIndex(fromISO(dateValue))];
+      }
+
+      function hexToRgb(hex) {
+        const raw = hex.replace('#','');
+        return {
+          r: parseInt(raw.slice(0,2),16),
+          g: parseInt(raw.slice(2,4),16),
+          b: parseInt(raw.slice(4,6),16)
+        };
+      }
+
+      function rgba(hex, alpha) {
+        const color = hexToRgb(hex);
+        return `rgba(${color.r},${color.g},${color.b},${alpha})`;
+      }
+
+      const STRONG_FALLBACKS = {
+        '#2EE6A8': '#177354',
+        '#4DA3FF': '#265280',
+        '#A78BFA': '#54467D',
+        '#FFC453': '#80622A',
+        '#FF7A6B': '#803D36',
+        '#F472B6': '#7A395B',
+        '#A3E635': '#52731A',
+        '#5BC0BE': '#2E605F',
+        '#E6A15C': '#73502E',
+        '#C4CDD2': '#626669'
+      };
+      const ACCENT_STRONG_FALLBACKS = {
+        '#2EE6A8': '#177354',
+        '#4DA3FF': '#265280',
+        '#A78BFA': '#54467D',
+        '#FFC453': '#80622A',
+        '#FF7A6B': '#803D36',
+        '#F472B6': '#7A395B'
+      };
+
+      function isLightTheme() {
+        return document.documentElement.getAttribute('data-theme') === 'light';
+      }
+
+      function getCssColor(property) {
+        return getComputedStyle(document.documentElement).getPropertyValue(property).trim();
+      }
+
+      function getDayDisplayColor(dateValue) {
+        const index = mondayIndex(fromISO(dateValue)) + 1;
+        return isLightTheme() ? getCssColor(`--day-${index}-strong`) : state.dayColors[index - 1];
+      }
+
+      function getAccentDisplayColor() {
+        return isLightTheme() ? getCssColor('--accent-strong') : state.accent;
+      }
+
+      function applyColors() {
+        const root = document.documentElement;
+        const accent = state.accent.toUpperCase();
+        const accentFallback = ACCENT_STRONG_FALLBACKS[accent] || '#177354';
+        root.style.setProperty('--accent', state.accent);
+        root.style.setProperty('--accent-strong-fallback', accentFallback);
+        root.style.setProperty('--accent-tint-fallback', rgba(state.accent, .12));
+        state.dayColors.forEach((color, index) => {
+          const fallback = STRONG_FALLBACKS[color.toUpperCase()] || '#626669';
+          root.style.setProperty(`--day-${index + 1}`, color);
+          root.style.setProperty(`--day-${index + 1}-strong-fallback`, fallback);
+        });
+      }
+
+      function navMarkup(active = '') {
+        return NAV_ITEMS.map(([screen, iconName, label]) => `
+          <button class="nav-item" data-nav-screen="${screen}" aria-current="${active === screen ? 'page' : 'false'}" aria-label="${label}">
+            ${icon(iconName)}<span>${label}</span>
+          </button>
+        `).join('');
+      }
+
+      function updateNav() {
+        document.querySelectorAll('.bottom-nav').forEach((nav) => {
+          const active = nav.closest('[data-device]')?.dataset.device || '';
+          nav.innerHTML = navMarkup(active);
+        });
+      }
+
+      function selectScreen(screen) {
+        state.activeScreen = screen;
+        document.querySelectorAll('[data-select-screen]').forEach((button) => {
+          button.setAttribute('aria-pressed', String(button.dataset.selectScreen === screen));
+        });
+        document.querySelectorAll('[data-device]').forEach((card) => {
+          card.classList.toggle('is-selected', card.dataset.device === screen);
+        });
+        document.querySelector('[data-device="day"] [data-palette-overlay]')?.classList.remove('is-open');
+        updateNav();
+        const target = document.querySelector(`[data-device="${screen}"]`);
+        if (window.matchMedia('(max-width: 820px)').matches && target) {
+          target.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        } else if (target && window.matchMedia('(min-width: 821px)').matches) {
+          target.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+        }
+      }
+
+      function showToast(phone, message) {
+        const toast = phone.querySelector('.toast');
+        if (!toast) return;
+        toast.textContent = message;
+        toast.classList.add('is-visible');
+        window.clearTimeout(toast._hideTimer);
+        toast._hideTimer = window.setTimeout(() => toast.classList.remove('is-visible'), 2600);
+      }
+
+      function todayRecord() {
+        const record = dayMap.get(toISO(TODAY));
+        record.tasks = TASK_NAMES.map((name, index) => ({ name, done: state.tasks[index] }));
+        record.completed = state.tasks.filter(Boolean).length;
+        record.recorded = true;
+        if (state.freezeToday) record.freeze = true;
+        return record;
+      }
+
+      function renderDay() {
+        const count = state.tasks.filter(Boolean).length;
+        const ring = document.querySelector('.day-ring-value');
+        if (ring) {
+          const circumference = 2 * Math.PI * 47;
+          ring.style.stroke = getDayDisplayColor(toISO(TODAY));
+          ring.setAttribute('stroke-dasharray', `${circumference * count / 3} ${circumference}`);
+        }
+        document.querySelectorAll('.day-count').forEach((node) => node.textContent = `${count} из 3`);
+        document.querySelectorAll('.xp-value').forEach((node) => node.textContent = state.xp.toLocaleString('ru-RU'));
+        document.querySelectorAll('.task-card').forEach((card) => {
+          const index = Number(card.dataset.taskIndex);
+          const done = state.tasks[index];
+          const button = card.querySelector('.task-toggle');
+          const box = card.querySelector('.task-box');
+          const status = card.querySelector('.task-status');
+          button.setAttribute('aria-pressed', String(done));
+          box.style.setProperty('--task-color', getDayColor(toISO(TODAY)));
+          status.style.setProperty('--task-color', getDayDisplayColor(toISO(TODAY)));
+          status.style.background = done ? rgba(getDayColor(toISO(TODAY)), .12) : 'var(--neutral)';
+          status.classList.toggle('is-done', done);
+          status.innerHTML = done
+            ? `${icon('check', 13)}<span>Выполнено · +20 XP</span>`
+            : `${icon('close', 13)}<span>Не выполнено — нажми, когда закроешь</span>`;
+        });
+      }
+
+      function renderJournal() {
+        const date = state.selectedDate;
+        const record = date === toISO(TODAY) ? todayRecord() : dayMap.get(date);
+        const dateLabel = document.querySelector('[data-journal-date]');
+        if (dateLabel) dateLabel.textContent = formatDate(date);
+        const hasData = Boolean(record && record.recorded);
+        const completed = hasData ? record.completed : 0;
+        const pending = hasData ? 3 - completed : 0;
+        const percent = hasData ? Math.round(completed / 3 * 100) : 0;
+        document.querySelectorAll('[data-journal-percent]').forEach((node) => node.innerHTML = hasData ? `${percent}<span>%</span>` : '—');
+        document.querySelectorAll('[data-journal-done]').forEach((node) => node.textContent = hasData ? completed : '—');
+        document.querySelectorAll('[data-journal-pending]').forEach((node) => node.textContent = hasData ? pending : '—');
+        document.querySelectorAll('[data-journal-empty]').forEach((node) => node.hidden = hasData);
+        document.querySelectorAll('[data-journal-tasks]').forEach((list) => {
+          list.innerHTML = hasData ? record.tasks.map((task) => `
+            <div class="read-task"><span>${escapeHTML(task.name)}</span><span class="status-pill ${task.done ? 'done' : 'pending'}" style="${task.done ? `color:${getDayDisplayColor(date)};background:${rgba(getDayColor(date),.12)}` : 'color:var(--muted-on-neutral);background:var(--neutral)'}">${task.done ? icon('check',12) + 'Выполнено' : icon('close',12) + 'Не выполнено'}</span></div>
+          `).join('') : '';
+        });
+        const previous = dateShift(date, -1);
+        const next = dateShift(date, 1);
+        document.querySelectorAll('[data-action="journal-prev"]').forEach((button) => button.disabled = previous < minDate);
+        document.querySelectorAll('[data-action="journal-next"]').forEach((button) => button.disabled = next > maxDate);
+        renderJournalChart(date);
+      }
+
+      function escapeHTML(value) {
+        return String(value).replace(/[&<>"']/g, (char) => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        })[char]);
+      }
+
+      function renderJournalChart(endDate) {
+        const values = [];
+        for (let offset = -6; offset <= 0; offset += 1) {
+          const date = dateShift(endDate, offset);
+          const record = date === toISO(TODAY) ? todayRecord() : dayMap.get(date);
+          values.push({ date, record: record && record.recorded ? record : null });
+        }
+        document.querySelectorAll('[data-journal-chart]').forEach((chart) => {
+          chart.innerHTML = values.map(({date, record}) => {
+            const count = record ? record.completed : 0;
+            const color = record && count > 0 ? getDayDisplayColor(date) : 'var(--neutral)';
+            const height = record ? Math.max(8, count / 3 * 105) : 8;
+            const day = fromISO(date).getDate();
+            const label = DAY_LABELS[mondayIndex(fromISO(date))];
+            return `<div class="chart-col"><span class="chart-count">${record ? count : ''}</span><div class="chart-bar-track"><div class="chart-bar" style="height:${height}px;background:${color}"></div></div><span class="chart-label">${label}</span></div>`;
+          }).join('');
+        });
+        const hasAny = values.some((item) => item.record);
+        document.querySelectorAll('[data-journal-chart-empty]').forEach((node) => node.hidden = hasAny);
+      }
+
+      function renderHeatmap() {
+        const container = document.querySelector('[data-heatmap]');
+        if (!container) return;
+        const end = fromISO(maxDate);
+        const monday = new Date(end);
+        monday.setDate(end.getDate() - mondayIndex(end) - 35);
+        let html = '';
+        for (let dayRow = 0; dayRow < 7; dayRow += 1) {
+          html += `<span class="heatmap-day-label">${DAY_LABELS[dayRow]}</span>`;
+          for (let week = 0; week < 6; week += 1) {
+            const date = new Date(monday);
+            date.setDate(monday.getDate() + week * 7 + dayRow);
+            const iso = toISO(date);
+            const record = iso === toISO(TODAY) ? todayRecord() : dayMap.get(iso);
+            if (iso > maxDate) {
+              html += `<span class="heat-cell future" aria-label="Будущая дата"></span>`;
+              continue;
+            }
+            const color = getDayColor(iso);
+            const isFreeze = Boolean((record && record.freeze) || (iso === maxDate && state.freezeToday));
+            const isRecorded = Boolean(record && record.recorded);
+            const count = isRecorded ? record.completed : 0;
+            const opacity = count === 1 ? .45 : count === 2 ? .70 : count === 3 ? 1 : 0;
+            let className = 'heat-cell';
+            if (!isRecorded) className += ' missing';
+            if (isFreeze) className += ' freeze';
+            const isZeroDay = isRecorded && count === 0 && !isFreeze;
+            const strongColor = getDayDisplayColor(iso);
+            const style = isFreeze ? '' : isZeroDay
+              ? 'background:var(--neutral);color:var(--muted-on-neutral);border-color:var(--line);'
+              : !isRecorded
+                ? 'background:var(--neutral);color:var(--muted-on-neutral);'
+                : `background:${rgba(color, opacity)};color:#101314;border-color:${strongColor};`;
+            const label = isFreeze ? `${iso}, freeze` : isRecorded && count > 0
+              ? `${iso}, ${count} из 3`
+              : isRecorded ? `${iso}, пропуск` : `${iso}, нет записи`;
+            html += `<span class="${className}" style="${style}" title="${label}" aria-label="${label}">${date.getDate()}</span>`;
+          }
+        }
+        container.innerHTML = html;
+      }
+
+      function renderBestStreaks() {
+        const entries = [
+          { label: '12 окт — 02 дек', count: 52, weekday: 1 },
+          { label: '05 сен — 11 окт', count: 37, weekday: 4 },
+          { label: '14 авг — 03 сен', count: 21, weekday: 6 }
+        ];
+        const target = document.querySelector('[data-best-streaks]');
+        target.innerHTML = entries.map((entry) => `
+          <div class="best-row"><span>${entry.label}</span><div class="best-track"><div class="best-fill" style="width:${entry.count / 52 * 100}%;background:${isLightTheme() ? getCssColor(`--day-${entry.weekday + 1}-strong`) : `var(--day-${entry.weekday + 1})`}"></div></div><strong>${entry.count}</strong></div>
+        `).join('');
+      }
+
+      function renderWeave() {
+        const target = document.querySelector('[data-weave]');
+        if (!target) return;
+        const end = toISO(TODAY);
+        const days = [];
+        for (let offset = -6; offset <= 0; offset += 1) {
+          const date = dateShift(end, offset);
+          const record = date === end ? todayRecord() : dayMap.get(date);
+          days.push({date, record: record && record.recorded ? record : null});
+        }
+        const width = 315;
+        const left = 13;
+        const step = 44;
+        const rowY = [18, 42, 66];
+        let paths = '';
+        days.forEach((day, column) => {
+          const color = getDayColor(day.date);
+          rowY.forEach((y, row) => {
+            const complete = day.record && day.record.tasks[row] && day.record.tasks[row].done;
+            const isFreeze = Boolean(day.record && day.record.freeze) || (day.date === end && state.freezeToday);
+            const stroke = isFreeze ? getCssColor('--freeze')
+              : complete ? getDayDisplayColor(day.date) : 'var(--neutral)';
+            const x1 = left + column * step;
+            const x2 = x1 + 27;
+            const curve = `M ${x1} ${y} C ${x1 + 7} ${y - 7}, ${x1 + 19} ${y + 7}, ${x2} ${y}`;
+            paths += `<path d="${curve}" fill="none" stroke="${stroke}" stroke-width="5" stroke-linecap="round" opacity="1"/>`;
+          });
+        });
+        const dayMarks = days.map((day, index) => `<text x="${left + index * step + 13}" y="88" text-anchor="middle" fill="#9AA3A8" font-size="9">${DAY_LABELS[mondayIndex(fromISO(day.date))]}</text>`).join('');
+        target.innerHTML = `<svg class="weave-svg" viewBox="0 0 ${width} 96" role="img" aria-label="Ткань недели: семь дней, три нити выполнения"><path d="M 7 30 H 308 M 7 54 H 308" stroke="rgba(255,255,255,.06)" stroke-width="1"/>${paths}${dayMarks}</svg>`;
+      }
+
+      function renderRadar(range) {
+        const svg = document.querySelector('[data-radar]');
+        if (!svg) return;
+        const labels = ['Учёба (ЕГЭ)','Спорт и тело','Код и проект','Контент','Восстановление','Фокус-сессии'];
+        const current7 = [78,64,82,45,70,66];
+        const previous7 = [68,72,70,58,66,61];
+        const current30 = [74,69,77,52,72,70];
+        const previous30 = [64,67,71,55,62,60];
+        const values = range === 7 ? current7 : current30;
+        const previous = range === 7 ? previous7 : previous30;
+        const cx = 175;
+        const cy = 132;
+        const radius = 83;
+        const angleStart = -Math.PI / 2;
+        const pointAt = (index, value) => {
+          const angle = angleStart + index * (Math.PI * 2 / 6);
+          const r = radius * value / 100;
+          return {x: cx + Math.cos(angle) * r, y: cy + Math.sin(angle) * r};
+        };
+        const points = (array) => array.map((value, index) => {
+          const point = pointAt(index, value);
+          return `${point.x.toFixed(1)},${point.y.toFixed(1)}`;
+        }).join(' ');
+        const grid = [25,50,75,100].map((scale) => `<polygon points="${points([scale,scale,scale,scale,scale,scale])}" fill="none" stroke="rgba(255,255,255,.09)" stroke-width="1"/>`).join('');
+        const axes = labels.map((_, index) => {
+          const edge = pointAt(index,100);
+          return `<line x1="${cx}" y1="${cy}" x2="${edge.x}" y2="${edge.y}" stroke="rgba(255,255,255,.12)" stroke-width="1"/>`;
+        }).join('');
+        const labelMarkup = labels.map((label, index) => {
+          const p = pointAt(index, 125);
+          const anchor = p.x < cx - 8 ? 'end' : p.x > cx + 8 ? 'start' : 'middle';
+          const labelText = label === 'Учёба (ЕГЭ)' ? ['Учёба','(ЕГЭ)'] : label === 'Спорт и тело' ? ['Спорт и тело'] : label === 'Код и проект' ? ['Код и проект'] : label === 'Фокус-сессии' ? ['Фокус-сессии'] : [label];
+          const firstY = p.y - (labelText.length - 1) * 6;
+          return `<text x="${p.x}" y="${firstY}" text-anchor="${anchor}" fill="var(--muted)" font-size="9.5">${labelText.map((line, i) => `<tspan x="${p.x}" dy="${i === 0 ? 0 : 12}">${line}</tspan>`).join('')}</text>`;
+        }).join('');
+        const valueMarkup = values.map((value, index) => {
+          const p = pointAt(index, value);
+          return `<text x="${p.x}" y="${p.y - 7}" text-anchor="middle" fill="var(--text)" font-size="9" font-weight="800">${value}</text>`;
+        }).join('');
+        const radarColor = getAccentDisplayColor();
+        svg.innerHTML = `${grid}${axes}<polygon points="${points(previous)}" fill="none" stroke="var(--muted)" stroke-width="1.7" stroke-dasharray="5 5"/><polygon points="${points(values)}" fill="${rgba(state.accent,.25)}" stroke="${radarColor}" stroke-width="2" stroke-linejoin="round"/>${values.map((value,index) => {const p=pointAt(index,value); return `<circle cx="${p.x}" cy="${p.y}" r="3" fill="${radarColor}"/>`;}).join('')}${valueMarkup}${labelMarkup}`;
+        document.querySelectorAll('[data-radar-period]').forEach((node) => node.textContent = range === 7 ? 'НЕДЕЛЯ' : '30 ДНЕЙ');
+      }
+
+      function renderPomodoroDots() {
+        const dots = document.querySelector('[data-pomodoro-dots]');
+        if (!dots) return;
+        const completed = Math.max(0, Math.min(4, state.pomodorosCompleted));
+        dots.innerHTML = Array.from({length: 4}, (_, index) =>
+          `<span class="pomodoro-dot ${index < completed ? 'filled' : ''}"></span>`
+        ).join('');
+        document.querySelectorAll('[data-pomodoro-count]').forEach((node) => {
+          node.textContent = `${completed}/4`;
+        });
+        dots.parentElement.setAttribute('aria-label', `Завершено ${completed} из 4 помидоров`);
+      }
+
+      function renderWeekStrip() {
+        const target = document.querySelector('[data-week-strip]');
+        if (!target) return;
+        const todayIso = toISO(TODAY);
+        const monday = fromISO(todayIso);
+        monday.setDate(monday.getDate() - mondayIndex(monday));
+        const days = [];
+        for (let index = 0; index < 7; index += 1) {
+          const date = new Date(monday);
+          date.setDate(monday.getDate() + index);
+          const iso = toISO(date);
+          const isFuture = iso > todayIso;
+          const record = iso === todayIso ? todayRecord() : dayMap.get(iso);
+          const recorded = Boolean(record && record.recorded);
+          const freeze = Boolean(record && record.freeze);
+          const active = recorded && record.completed > 0 && !freeze;
+          const stateClass = freeze ? 'freeze' : active ? 'active' : isFuture ? 'future' : 'missed';
+          const style = active ? `--segment-color:${getDayColor(iso)};--segment-strong:${getDayDisplayColor(iso)};` : '';
+          const todayClass = iso === todayIso ? ' today' : '';
+          const label = `${DAY_LABELS[index]}${iso === todayIso ? ', сегодня' : ''}`;
+          days.push({label, stateClass, style, todayClass, iso, freeze, active, isFuture});
+        }
+        const labels = days.map((day) => `<span>${day.label.slice(0, 2)}</span>`).join('');
+        const segments = days.map((day) => {
+          const aria = day.freeze ? 'freeze' : day.isFuture ? 'будущий день'
+            : day.active ? 'активный день' : 'пропуск';
+          return `<span class="week-strip-segment ${day.stateClass}${day.todayClass}"
+            style="${day.style}" title="${day.label}: ${aria}"
+            aria-label="${day.label}: ${aria}"></span>`;
+        }).join('');
+        target.innerHTML = `<div class="week-strip-labels" aria-hidden="true">${labels}</div>
+          <div class="week-strip-track" role="img" aria-label="Активность за текущую неделю">${segments}</div>`;
+      }
+
+      function renderStatsBars(range) {
+        const target = document.querySelector('[data-stats-bars]');
+        if (!target) return;
+        const items = baseDays.slice(-range);
+        target.innerHTML = items.map((record, index) => {
+          const current = record.date === toISO(TODAY) ? todayRecord() : record;
+          const valid = current.recorded;
+          const count = valid ? current.completed : 0;
+          const color = valid && count > 0 ? getDayDisplayColor(current.date) : 'var(--neutral)';
+          const height = valid ? Math.max(5, count / 3 * 72) : 5;
+          const showLabel = range === 7 || [0,4,9,14,19,24,29].includes(index);
+          const label = showLabel ? (range === 7 ? DAY_LABELS[mondayIndex(fromISO(current.date))] : String(fromISO(current.date).getDate())) : '';
+          return `<div class="stats-bar-col"><span class="stats-bar-value">${valid ? count : ''}</span><div class="stats-bar" style="height:${height}px;background:${color}"></div><span class="stats-bar-label">${label}</span></div>`;
+        }).join('');
+      }
+
+      function renderStats() {
+        const range = state.statsRange;
+        const todayDelta = state.tasks.filter(Boolean).length - 2;
+        const base = range === 7
+          ? {percent:74, active:'5/7', xp:1240, pomodoro:12, average:'2.2/3'}
+          : {percent:69, active:'21/30', xp:1240, pomodoro:42, average:'2.1/3'};
+        const percent = Math.max(0, Math.min(100, base.percent + Math.round(todayDelta * (range === 7 ? 5 : 1))));
+        document.querySelectorAll('[data-stats-percent]').forEach((node) => node.textContent = `${percent}%`);
+        document.querySelectorAll('.stats-ring-value').forEach((node) => {
+          const circumference = 2 * Math.PI * 46;
+          node.setAttribute('stroke-dasharray', `${circumference * percent / 100} ${circumference}`);
+        });
+        document.querySelectorAll('[data-stat-active]').forEach((node) => node.textContent = base.active);
+        document.querySelectorAll('[data-stat-xp]').forEach((node) => node.textContent = (base.xp + todayDelta * 20).toLocaleString('ru-RU'));
+        document.querySelectorAll('[data-stat-pomodoro]').forEach((node) => node.textContent = base.pomodoro);
+        document.querySelectorAll('[data-stat-average]').forEach((node) => node.textContent = range === 7 ? (2.2 + todayDelta * .1).toFixed(1).replace('.', ',') + '/3' : (2.1 + todayDelta * .03).toFixed(1).replace('.', ',') + '/3');
+        renderRadar(range);
+        renderStatsBars(range);
+      }
+
+      function renderPalette() {
+        const markup = `
+          <div class="sheet-top">
+            <div class="drag-area" data-drag-handle aria-label="Потянуть вниз, чтобы закрыть"><span class="drag-handle"></span></div>
+            <h2>Палитра</h2>
+            <button class="sheet-close" data-action="close-palette" aria-label="Закрыть палитру">${icon('close',18)}</button>
+          </div>
+          <section class="palette-section">
+            <h3>Тема</h3>
+            <div class="theme-switcher" role="group" aria-label="Режим темы">
+              <button class="theme-option" data-theme-value="dark" aria-pressed="${state.themePreference === 'dark'}">Тёмная</button>
+              <button class="theme-option" data-theme-value="light" aria-pressed="${state.themePreference === 'light'}">Светлая</button>
+              <button class="theme-option" data-theme-value="auto" aria-pressed="${state.themePreference === 'auto'}">Авто</button>
+            </div>
+          </section>
+          <section class="palette-section">
+            <h3>Акцент</h3>
+            <div class="accent-swatches">
+              ${ACCENTS.map((item) => `<button class="accent-hit" data-accent="${item.color}" aria-label="Акцент ${item.name}" aria-pressed="${state.accent === item.color}"><span class="accent-dot" style="background:${item.color}">${icon('check',20)}</span></button>`).join('')}
+            </div>
+          </section>
+          <section class="palette-section">
+            <h3>Цвета дней</h3>
+            ${DAY_LABELS.map((label, index) => `
+              <div class="day-color-row">
+                <span class="day-name">${label}</span>
+                <div class="day-swatches" data-day-swatches="${index + 1}">
+                  ${SWATCHES.map((color) => `<button class="day-swatch-hit" data-day-color="${index + 1}" data-color="${color}" aria-label="${label}: ${color}" aria-pressed="${state.dayColors[index] === color}"><span class="day-swatch-dot" style="background:${color}"></span></button>`).join('')}
+                </div>
+              </div>
+            `).join('')}
+          </section>
+          <section class="palette-section">
+            <h3>Пресеты</h3>
+            <div class="preset-row">
+              <button class="preset-button" data-preset="mint" aria-pressed="${state.preset === 'mint'}">Мята</button>
+              <button class="preset-button" data-preset="ocean" aria-pressed="${state.preset === 'ocean'}">Океан</button>
+              <button class="preset-button" data-preset="neutral" aria-pressed="${state.preset === 'neutral'}">Нейтраль</button>
+            </div>
+          </section>
+          <section class="palette-section">
+            <h3>Неделя в цвете</h3>
+            <div class="palette-preview" data-palette-preview>${palettePreviewMarkup()}</div>
+            <p class="sheet-foot">Цвета применяются ко всем экранам сразу. Это только визуальная настройка прототипа.</p>
+          </section>
+        `;
+        document.querySelectorAll('[data-palette-sheet]').forEach((sheet) => sheet.innerHTML = markup);
+      }
+
+      function palettePreviewMarkup() {
+        return state.dayColors.map((color, index) => {
+          const heights = [25, 38, 31, 44, 35, 40, 29];
+          return `<div class="preview-column"><span style="height:${heights[index]}px;background:${color}"></span></div>`;
+        }).join('');
+      }
+
+      function updatePaletteSelection() {
+        document.querySelectorAll('[data-theme-value]').forEach((button) => {
+          button.setAttribute('aria-pressed', String(button.dataset.themeValue === state.themePreference));
+        });
+        document.querySelectorAll('[data-accent]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.accent.toUpperCase() === state.accent.toUpperCase())));
+        document.querySelectorAll('[data-day-color]').forEach((button) => {
+          const index = Number(button.dataset.dayColor) - 1;
+          button.setAttribute('aria-pressed', String(button.dataset.color.toUpperCase() === state.dayColors[index].toUpperCase()));
+        });
+        document.querySelectorAll('[data-preset]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.preset === state.preset)));
+        document.querySelectorAll('[data-palette-preview]').forEach((preview) => preview.innerHTML = palettePreviewMarkup());
+      }
+
+      function openPalette(phone) {
+        const overlay = phone.querySelector('[data-palette-overlay]');
+        if (overlay) overlay.classList.add('is-open');
+      }
+
+      function closePalette(phone) {
+        const overlay = phone.querySelector('[data-palette-overlay]');
+        if (overlay && phone.closest('[data-device="palette"]')) { selectScreen('day'); return; }
+        if (overlay) overlay.classList.remove('is-open');
+      }
+
+      function applyPreset(name) {
+        const preset = PRESETS[name];
+        if (!preset) return;
+        state.preset = name;
+        state.accent = preset.accent;
+        state.dayColors = preset.days.slice();
+        applyColors();
+        updatePaletteSelection();
+        refreshColorizedViews();
+      }
+
+      function refreshColorizedViews() {
+        renderDay();
+        renderJournal();
+        renderHeatmap();
+        renderBestStreaks();
+        renderWeave();
+        renderWeekStrip();
+        renderPomodoroDots();
+        renderStats();
+      }
+
+      function setThemePreference(preference, phone) {
+        const controller = window.__focusThemeController;
+        if (!controller) return;
+        const persisted = controller.set(preference);
+        state.themePreference = controller.preference;
+        applyColors();
+        updatePaletteSelection();
+        refreshColorizedViews();
+        if (!persisted) {
+          showToast(phone, 'Тема применена до закрытия страницы: хранилище недоступно.');
+        }
+      }
+
+      function setAccent(color) {
+        state.accent = color;
+        state.preset = '';
+        applyColors();
+        updatePaletteSelection();
+        refreshColorizedViews();
+      }
+
+      function setDayColor(index, color) {
+        state.dayColors[index] = color;
+        state.preset = '';
+        applyColors();
+        updatePaletteSelection();
+        refreshColorizedViews();
+      }
+
+      function updateTimerDisplay() {
+        const display = document.querySelector('[data-timer-display]');
+        const ring = document.querySelector('[data-timer-ring]');
+        const toggle = document.querySelector('[data-action="timer-toggle"]');
+        if (!display || !ring || !toggle) return;
+        const minutes = Math.floor(state.timerSeconds / 60);
+        const seconds = state.timerSeconds % 60;
+        display.textContent = `${String(minutes).padStart(2,'0')}:${String(seconds).padStart(2,'0')}`;
+        const circumference = 2 * Math.PI * 112;
+        const progress = (25 * 60 - state.timerSeconds) / (25 * 60);
+        ring.setAttribute('stroke-dasharray', `${circumference * Math.max(0,1-progress)} ${circumference}`);
+        toggle.textContent = state.timerRunning ? 'Пауза' : state.timerSeconds === 25 * 60 ? 'Старт 25:00' : 'Продолжить';
+      }
+
+      function timerTick() {
+        if (!state.timerRunning) return;
+        state.timerSeconds = Math.max(0, state.timerSeconds - 1);
+        updateTimerDisplay();
+        if (state.timerSeconds <= 0) {
+          pauseTimer();
+          state.pomodorosCompleted = Math.min(4, state.pomodorosCompleted + 1);
+          renderPomodoroDots();
+          const phone = document.querySelector('[data-device="timer"] .phone');
+          showToast(phone, 'Фокус-сессия завершена. Отметь, что сделал.');
+        }
+      }
+
+      function pauseTimer() {
+        state.timerRunning = false;
+        if (state.timerInterval) window.clearInterval(state.timerInterval);
+        state.timerInterval = null;
+        updateTimerDisplay();
+      }
+
+      function toggleTimer(phone) {
+        if (state.timerRunning) {
+          pauseTimer();
+        } else {
+          if (state.timerSeconds <= 0) state.timerSeconds = 25 * 60;
+          state.timerRunning = true;
+          state.timerInterval = window.setInterval(timerTick, 1000);
+          updateTimerDisplay();
+        }
+      }
+
+      function resetTimer() {
+        pauseTimer();
+        state.timerSeconds = 25 * 60;
+        updateTimerDisplay();
+      }
+
+      function setRangeValue(kind, value) {
+        const number = Number(value);
+        state[kind] = number;
+        document.querySelectorAll(`[data-${kind}-value]`).forEach((node) => node.textContent = `${number}/10`);
+        document.querySelectorAll(`[data-${kind}-fill]`).forEach((node) => node.style.width = `${number * 10}%`);
+      }
+
+      function createBurst(element, color) {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const rect = element.getBoundingClientRect();
+        const centerX = rect.left + rect.width / 2;
+        const centerY = rect.top + rect.height / 2;
+        const distance = Number.parseFloat(getCssColor('--burst-distance'));
+        const cleanupDelay = Number.parseInt(getCssColor('--burst-cleanup-ms'), 10);
+
+        for (let index = 0; index < burstParticleCount; index += 1) {
+          const angle = (index / burstParticleCount) * Math.PI * 2;
+          const particle = document.createElement('span');
+          particle.className = 'burst-particle';
+          particle.setAttribute('aria-hidden', 'true');
+          particle.style.left = `${centerX}px`;
+          particle.style.top = `${centerY}px`;
+          particle.style.background = color;
+          particle.style.setProperty('--tx', `${Math.cos(angle) * distance}px`);
+          particle.style.setProperty('--ty', `${Math.sin(angle) * distance}px`);
+          particle.addEventListener('animationend', () => particle.remove(), {once: true});
+          document.body.appendChild(particle);
+          window.setTimeout(() => particle.remove(), cleanupDelay);
+        }
+      }
+
+      function useFreeze(phone) {
+        if (state.freezeToday) {
+          showToast(phone, 'Freeze уже применён на сегодня. Второго не будет.');
+          return;
+        }
+        state.freezeToday = true;
+        const record = dayMap.get(toISO(TODAY));
+        record.freeze = true;
+        renderHeatmap();
+        renderWeave();
+        renderWeekStrip();
+        showToast(phone, 'Freeze применён. Стрик сохранён, день не считается активным.');
+      }
+
+      function handleClick(event) {
+        const button = event.target.closest('button');
+        if (!button) return;
+        const phone = button.closest('.phone') || document.querySelector('[data-device="day"] .phone');
+        const action = button.dataset.action;
+
+        if (button.dataset.selectScreen) {
+          selectScreen(button.dataset.selectScreen);
+          return;
+        }
+        if (button.dataset.navScreen) {
+          selectScreen(button.dataset.navScreen);
+          return;
+        }
+        if (button.dataset.themeValue) {
+          setThemePreference(button.dataset.themeValue, phone);
+          return;
+        }
+        if (button.dataset.accent) {
+          setAccent(button.dataset.accent);
+          return;
+        }
+        if (button.dataset.dayColor) {
+          setDayColor(Number(button.dataset.dayColor) - 1, button.dataset.color);
+          return;
+        }
+        if (button.dataset.preset) {
+          applyPreset(button.dataset.preset);
+          return;
+        }
+        if (button.dataset.range) {
+          state.statsRange = Number(button.dataset.range);
+          document.querySelectorAll('[data-range]').forEach((node) => node.setAttribute('aria-pressed', String(Number(node.dataset.range) === state.statsRange)));
+          renderStats();
+          return;
+        }
+        if (action === 'toggle-task') {
+          const index = Number(button.dataset.task);
+          const wasDone = state.tasks[index];
+          state.tasks[index] = !wasDone;
+          // DEMO ONLY — в боевой версии XP append-only и не отзывается.
+          state.xp += state.tasks[index] ? 20 : -20;
+          if (!wasDone && state.tasks[index]) {
+            createBurst(button, getDayDisplayColor(toISO(TODAY)));
+          }
+          renderDay();
+          renderJournal();
+          renderHeatmap();
+          renderWeave();
+          renderWeekStrip();
+          renderStats();
+          showToast(phone, wasDone
+            ? 'Отметка снята. История дня обновлена.'
+            : 'Галочка поставлена. Мир не изменился, прогресс — да.');
+          return;
+        }
+        if (action === 'close-day') {
+          const count = state.tasks.filter(Boolean).length;
+          showToast(phone, `Итог зафиксирован: ${count}/3. Завтра будет новая строка.`);
+          return;
+        }
+        if (action === 'weekly-goals') {
+          showToast(phone, 'Цели недели заданы. Сегодня — только три задачи.');
+          return;
+        }
+        if (action === 'onboarding-start') {
+          const goals = ['goalOne','goalTwo','goalThree'].map((id) => document.getElementById(id).value.trim());
+          if (goals.some((value) => !value)) {
+            showToast(phone, 'Заполни все три направления. Пустая цель не считается.');
+          } else {
+            showToast(phone, 'Три цели зафиксированы. Переходим к сегодняшнему плану.');
+            selectScreen('day');
+          }
+          return;
+        }
+        if (action === 'open-palette') {
+          openPalette(phone);
+          return;
+        }
+        if (action === 'close-palette') {
+          closePalette(phone);
+          return;
+        }
+        if (action === 'journal-prev' || action === 'journal-next') {
+          const delta = action === 'journal-prev' ? -1 : 1;
+          const next = dateShift(state.selectedDate, delta);
+          if (next >= minDate && next <= maxDate) {
+            state.selectedDate = next;
+            renderJournal();
+          }
+          return;
+        }
+        if (action === 'use-freeze') {
+          useFreeze(phone);
+          return;
+        }
+        if (action === 'timer-toggle') {
+          toggleTimer(phone);
+          return;
+        }
+        if (action === 'timer-reset') {
+          resetTimer();
+          showToast(phone, 'Таймер сброшен. 25 минут снова доступны.');
+          return;
+        }
+        if (action === 'save-checkin') {
+          state.journalNote = document.getElementById('dayNote').value;
+          showToast(phone, 'Сохранено. Завтра сверим ещё раз.');
+          return;
+        }
+      }
+
+      function handleInput(event) {
+        const target = event.target;
+        if (target.matches('[data-energy]')) setRangeValue('energy', target.value);
+        if (target.matches('[data-mood]')) setRangeValue('mood', target.value);
+      }
+
+      function installPaletteDrag() {
+        document.querySelectorAll('[data-drag-handle]').forEach((handle) => {
+          let startY = 0;
+          handle.addEventListener('pointerdown', (event) => {
+            startY = event.clientY;
+            handle.setPointerCapture(event.pointerId);
+          });
+          handle.addEventListener('pointerup', (event) => {
+            if (event.clientY - startY > 45) {
+              const phone = handle.closest('.phone');
+              closePalette(phone);
+            }
+          });
+        });
+      }
+
+      function initialize() {
+        state.themePreference = window.__focusThemeController
+          ? window.__focusThemeController.preference : 'auto';
+        window.__focusRefreshTheme = () => {
+          applyColors();
+          updatePaletteSelection();
+          refreshColorizedViews();
+        };
+        updateNav();
+        applyColors();
+        renderPalette();
+        updatePaletteSelection();
+        renderDay();
+        renderJournal();
+        renderHeatmap();
+        renderBestStreaks();
+        renderWeave();
+        renderWeekStrip();
+        renderPomodoroDots();
+        renderStats();
+        updateTimerDisplay();
+        installPaletteDrag();
+        document.addEventListener('click', handleClick);
+        document.addEventListener('input', handleInput);
+        document.querySelectorAll('[data-energy]').forEach((input) => setRangeValue('energy', input.value));
+        document.querySelectorAll('[data-mood]').forEach((input) => setRangeValue('mood', input.value));
+      }
+
+      initialize();
+    })();
+  </script>
+</body>
+</html>
